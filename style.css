@@ -394,6 +394,19 @@ main, .footer, .nav { position: relative; z-index: 2; }
 .combo-list li.empty { color: var(--muted); cursor: default; }
 .combo-list mark { background: none; color: var(--gold); font-weight: 600; }
 
+.code-input {
+  width: 100%; padding: .95rem 1.1rem; border-radius: 14px; font: inherit; font-size: 1.15rem; font-weight: 600;
+  letter-spacing: .22em; text-transform: uppercase; color: var(--gold);
+  background: rgba(5, 10, 28, .55); border: 1px solid var(--glass-border); outline: none;
+  transition: border-color .25s, box-shadow .25s, opacity .25s;
+}
+.code-input::placeholder { color: #5d678a; letter-spacing: .22em; }
+.code-input:focus { border-color: rgba(255, 207, 92, .6); box-shadow: 0 0 0 4px rgba(255, 207, 92, .12); }
+.code-input:disabled { opacity: .5; cursor: not-allowed; }
+.code-input.bad { border-color: rgba(255, 77, 94, .8); box-shadow: 0 0 0 4px rgba(229, 36, 59, .15); animation: nope .45s; }
+@keyframes nope { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.field-hint.error { color: #ff8f9a; }
+.closed-note { margin: 0 0 1rem; padding: .8rem 1rem; border-radius: 12px; font-size: .92rem; background: rgba(255, 207, 92, .08); border: 1px solid rgba(255, 207, 92, .4); }
 .confirm { display: flex; align-items: center; gap: .75rem; cursor: pointer; user-select: none; font-size: .98rem; }
 .confirm input { position: absolute; opacity: 0; pointer-events: none; }
 .confirm .check {

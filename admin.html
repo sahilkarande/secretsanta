@@ -24,7 +24,26 @@
         <input type="password" id="passInput" required autofocus />
       </label>
       <p class="a-error" id="loginError" hidden>Wrong passcode. Try again.</p>
-      <button class="btn btn-primary btn-block" type="submit">Unlock</button>
+      <button class="btn btn-primary btn-block" type="submit" id="loginBtn">Unlock</button>
+      <a class="a-link" href="index.html">← Back to the site</a>
+    </form>
+
+    <!-- First-time setup: no locked draw in config.js yet -->
+    <form class="glass login-card" id="setupForm" autocomplete="off" hidden>
+      <div class="login-ico">🎁</div>
+      <h1>Set up the draw</h1>
+      <p class="muted">Choose an organiser passcode. It locks the full draw and every student's code.
+        <b>There's no way to recover it</b>, so store it somewhere safe.</p>
+      <label class="a-field">
+        <span>New passcode <small>(at least 8 characters)</small></span>
+        <input type="password" id="setupPass" minlength="8" required />
+      </label>
+      <label class="a-field">
+        <span>Repeat it</span>
+        <input type="password" id="setupPass2" minlength="8" required />
+      </label>
+      <p class="a-error" id="setupError" hidden></p>
+      <button class="btn btn-primary btn-block" type="submit">Create draw & codes</button>
       <a class="a-link" href="index.html">← Back to the site</a>
     </form>
   </section>
@@ -46,6 +65,7 @@
 
     <nav class="a-tabs" role="tablist" id="tabs">
       <button role="tab" aria-selected="true" data-tab="draw">🎁 Who got whom</button>
+      <button role="tab" aria-selected="false" data-tab="codes">🔑 Codes</button>
       <button role="tab" aria-selected="false" data-tab="students">👥 Students</button>
       <button role="tab" aria-selected="false" data-tab="dates">📅 Dates & budget</button>
       <button role="tab" aria-selected="false" data-tab="gifts">💡 Gift ideas</button>
@@ -54,7 +74,7 @@
 
     <main class="a-main">
       <!-- DRAW -->
-      <section class="a-panel" data-panel="draw">
+      <section class="a-panel hide-names" data-panel="draw">
         <div class="a-panel-head">
           <div>
             <h2>Who got whom</h2>
@@ -79,7 +99,37 @@
             <tbody></tbody>
           </table>
         </div>
-        <p class="a-hint">"Revealed here?" only knows about reveals made in <b>this browser</b>. The draw itself is the same on every device.</p>
+        <p class="a-hint">"Revealed here?" only knows about reveals made in <b>this browser</b>.</p>
+      </section>
+
+      <!-- CODES -->
+      <section class="a-panel hide-names" data-panel="codes" hidden>
+        <div class="a-panel-head">
+          <div>
+            <h2>Student codes</h2>
+            <p class="muted">Send each student their own code privately (e.g. a WhatsApp DM). Never post them in a group.</p>
+          </div>
+          <div class="a-row">
+            <label class="a-switch">
+              <input type="checkbox" id="showCodes" />
+              <span class="a-switch-ui"></span>
+              Show codes
+            </label>
+            <button class="btn btn-ghost btn-sm" id="codesCsvBtn">Download CSV</button>
+          </div>
+        </div>
+        <label class="a-field a-msg-field">
+          <span>Message template <small>— {name}, {code} and {link} are filled in for each student</small></span>
+          <textarea class="a-input" id="msgTemplate" rows="3"></textarea>
+        </label>
+        <input class="a-input a-search" type="search" id="codesSearch" placeholder="Search a student…" />
+        <div class="a-table-wrap">
+          <table class="a-table" id="codesTable">
+            <thead><tr><th>#</th><th>Student</th><th>Code</th><th>Send</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="a-hint">If a code leaks, press <b>New code</b> for that student. Their recipient stays the same; only the code changes. Publish config.js afterwards.</p>
       </section>
 
       <!-- STUDENTS -->
@@ -102,7 +152,7 @@
         </div>
         <p class="a-warn" id="namesWarn" hidden></p>
         <div class="a-chips" id="namesPreview"></div>
-        <p class="a-hint">Saving a different list makes a <b>new draw</b>, so everyone's recipient changes and reveals start from zero. Finalise the list before students start revealing.</p>
+        <p class="a-hint">Saving a different list makes a <b>new draw</b>: everyone's recipient changes. Students keep their codes; new students get new ones. Finalise the list before anyone reveals.</p>
       </section>
 
       <!-- DATES -->
@@ -162,14 +212,20 @@
         <div class="a-cards">
           <form class="glass a-card" id="passForm">
             <h3>Change passcode</h3>
-            <label class="a-field"><span>New passcode</span><input class="a-input" type="password" id="newPass" minlength="4" required /></label>
-            <label class="a-field"><span>Repeat it</span><input class="a-input" type="password" id="newPass2" minlength="4" required /></label>
+            <p class="muted">Codes and the draw stay the same.</p>
+            <label class="a-field"><span>New passcode</span><input class="a-input" type="password" id="newPass" minlength="8" required /></label>
+            <label class="a-field"><span>Repeat it</span><input class="a-input" type="password" id="newPass2" minlength="8" required /></label>
             <button class="btn btn-ghost btn-sm" type="submit">Save passcode</button>
           </form>
           <div class="glass a-card">
             <h3>Reshuffle the draw</h3>
-            <p class="muted">Makes a completely new random draw. Everyone's recipient changes. Only do this before anyone has revealed.</p>
+            <p class="muted">New random draw, same codes. Everyone's recipient changes. Only do this before anyone has revealed.</p>
             <button class="btn btn-danger btn-sm" id="reshuffleBtn">Reshuffle</button>
+          </div>
+          <div class="glass a-card">
+            <h3>New codes for everyone</h3>
+            <p class="muted">Replaces all codes (the draw stays). Every student needs their new code.</p>
+            <button class="btn btn-danger btn-sm" id="regenAllBtn">Replace all codes</button>
           </div>
           <div class="glass a-card">
             <h3>Reset reveals in this browser</h3>
@@ -184,6 +240,14 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- Busy overlay while locking -->
+  <div class="a-busy" id="busy" hidden>
+    <div class="glass a-busy-card">
+      <div class="a-spinner"></div>
+      <p id="busyText">Locking…</p>
+    </div>
   </div>
 
   <div class="toast" id="toast" role="status"></div>

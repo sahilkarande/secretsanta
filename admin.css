@@ -135,3 +135,21 @@ body.admin .brand { color: var(--text); }
   .a-top-actions .btn { padding: .5rem .8rem; }
   .brand em { display: inline; }
 }
+
+/* ---------- Codes + busy overlay ---------- */
+.a-msg-field { margin-bottom: 1rem; }
+.a-msg-field textarea { resize: vertical; min-height: 70px; }
+.code-cell { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 700; letter-spacing: .12em; color: var(--gold); white-space: nowrap; }
+.hide-names .code-cell { filter: blur(6px); user-select: none; }
+.a-table .btn-xs { padding: .35rem .75rem; font-size: .8rem; border-radius: 999px; cursor: pointer; background: rgba(255, 255, 255, .06); border: 1px solid var(--glass-border); color: var(--text); white-space: nowrap; }
+.a-table .btn-xs:hover { background: rgba(255, 255, 255, .14); }
+.a-table .btn-xs.wa { border-color: rgba(37, 211, 102, .5); color: #8ff0b4; text-decoration: none; display: inline-block; }
+.a-table .btn-xs.done { border-color: rgba(34, 227, 154, .5); color: #9ff5cf; }
+.a-table td.actions { display: flex; gap: .4rem; flex-wrap: wrap; }
+.a-busy { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: rgba(3, 6, 18, .7); backdrop-filter: blur(4px); }
+.a-busy-card { padding: 2rem 2.4rem; text-align: center; display: grid; gap: 1rem; justify-items: center; min-width: 260px; }
+.a-busy-card p { margin: 0; font-weight: 500; }
+.a-spinner { width: 42px; height: 42px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, .15); border-top-color: var(--gold); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.login-card small { color: var(--muted); font-weight: 400; }
+.login-card .muted b { color: var(--text); }

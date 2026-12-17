@@ -17,7 +17,7 @@
   const EVENT_DATE = Core.eventInstant(CFG);
   const STORAGE = Core.KEYS;
   const store = Core.store;
-  const ASSIGNMENT = Core.getAssignment(CFG);
+  const READY = Core.isReady(CFG) && Core.cryptoAvailable();
   let revealed = Core.getRevealed(CFG);
 
   function markRevealed(id) {
@@ -200,8 +200,9 @@
   function initReveal() {
     const input = $("#nameSearch");
     const list = $("#nameList");
-    const confirm = $("#confirmMe");
-    const confirmText = $("#confirmText");
+    const code = $("#codeInput");
+    const codeHint = $("#codeHint");
+    const CODE_HINT = codeHint.textContent;
     const btn = $("#revealBtn");
     const box = $("#giftbox");
     const flow = $("#flow");
@@ -238,23 +239,29 @@
       state.selected = id;
       input.value = STUDENTS[id];
       closeList();
-      confirm.disabled = false;
-      confirm.checked = false;
-      confirmText.textContent = `2 · I confirm I am ${STUDENTS[id]}`;
+      code.disabled = false;
+      code.value = "";
+      setHint(CODE_HINT, false);
       updateButton();
-      confirm.focus();
+      code.focus();
     }
 
     function clearSelection() {
       state.selected = null;
-      confirm.checked = false;
-      confirm.disabled = true;
-      confirmText.textContent = "2 · I confirm this is me";
+      code.value = "";
+      code.disabled = true;
+      setHint(CODE_HINT, false);
       updateButton();
     }
 
+    function setHint(text, isError) {
+      codeHint.textContent = text;
+      codeHint.classList.toggle("error", isError);
+      code.classList.toggle("bad", isError);
+    }
+
     function updateButton() {
-      const ready = state.selected !== null && confirm.checked && !state.busy;
+      const ready = READY && state.selected !== null && Core.normalizeCode(code.value).length === 8 && !state.busy;
       btn.disabled = !ready;
       box.disabled = !ready;
       box.classList.toggle("ready", ready);
@@ -290,7 +297,14 @@
     });
     document.addEventListener("click", (e) => { if (!e.target.closest("#combo")) closeList(); });
 
-    confirm.addEventListener("change", updateButton);
+    code.addEventListener("input", () => {
+      // auto-format as XXXX-XXXX
+      const raw = Core.normalizeCode(code.value).slice(0, 8);
+      code.value = raw.length > 4 ? raw.slice(0, 4) + "-" + raw.slice(4) : raw;
+      if (code.classList.contains("bad")) setHint(CODE_HINT, false);
+      updateButton();
+    });
+    code.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); runReveal(); } });
     btn.addEventListener("click", () => runReveal());
     box.addEventListener("click", () => runReveal());
 
@@ -298,11 +312,25 @@
 
     async function runReveal() {
       const id = state.selected;
-      if (id === null || !confirm.checked || state.busy) return;
+      if (id === null || state.busy || !READY) return;
+      if (Core.normalizeCode(code.value).length !== 8) { setHint("Enter all 8 characters of your code.", true); return; }
       if (revealed.has(id)) { toast("🔒 This name has already been revealed."); clearSelection(); return; }
 
       state.busy = true;
       updateButton();
+      const btnText = btn.textContent;
+      btn.textContent = "Checking your code…";
+      const recipient = await Core.openRecipient(CFG, id, code.value);
+      btn.textContent = btnText;
+      if (!recipient) {
+        state.busy = false;
+        setHint(`That code doesn't match ${STUDENTS[id]}. Check it and try again.`, true);
+        updateButton();
+        code.focus();
+        code.select();
+        return;
+      }
+
       flow.style.pointerEvents = "none";
       // lock FIRST so a refresh mid-animation can't reveal again
       markRevealed(id);
@@ -316,7 +344,6 @@
       box.classList.remove("shaking");
       box.classList.add("open");
       burst();
-      const recipient = STUDENTS[ASSIGNMENT[id]];
       $("#resultName").textContent = recipient;
       $("#result").classList.add("show");
       $("#panelSub").textContent = "🎉 Ho ho ho! Your recipient has been revealed.";
@@ -341,11 +368,20 @@
       void box.offsetWidth;
       already.hidden = true;
       flow.hidden = false;
-      $("#panelSub").textContent = "Choose your own name, confirm it's you, then open the box.";
+      $("#panelSub").textContent = "Pick your name, enter your secret code, then open the box.";
       input.focus();
     }
 
     render("");
+    if (!READY) {
+      const note = document.createElement("p");
+      note.className = "closed-note";
+      note.textContent = Core.cryptoAvailable()
+        ? "🎅 Reveals aren't open yet. The organiser is still preparing the codes. Check back soon!"
+        : "⚠️ This browser can't open the locked names. Open the site over https (or in a newer browser).";
+      flow.before(note);
+      input.disabled = true;
+    }
   }
 
   function initAmbientParticles() {

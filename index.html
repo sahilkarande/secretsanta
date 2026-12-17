@@ -86,7 +86,7 @@
           <div class="step-num">01</div>
           <div class="step-icon"><svg viewBox="0 0 24 24"><use href="#ico-user"/></svg></div>
           <h3>Find Yourself</h3>
-          <p>Pick your name from the batch list</p>
+          <p>Pick your name and enter your private code</p>
         </li>
         <li class="step-arrow" aria-hidden="true">→</li>
         <li class="glass step reveal-up">
@@ -140,7 +140,7 @@
             <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><use href="#ico-gift"/></svg>
             Get Your Secret Santa Name
           </h2>
-          <p class="panel-sub" id="panelSub">Choose your own name, confirm it's you, then open the box.</p>
+          <p class="panel-sub" id="panelSub">Pick your name, enter your secret code, then open the box.</p>
 
           <div class="flow" id="flow">
             <label class="field">
@@ -153,10 +153,11 @@
               <span class="field-hint" id="nameHint">Names already revealed are locked.</span>
             </label>
 
-            <label class="confirm" id="confirmRow">
-              <input type="checkbox" id="confirmMe" disabled />
-              <span class="check" aria-hidden="true"></span>
-              <span id="confirmText">2 · I confirm this is me</span>
+            <label class="field">
+              <span class="field-label">2 · Your secret code</span>
+              <input type="text" id="codeInput" class="code-input" placeholder="XXXX-XXXX" autocomplete="off"
+                     autocapitalize="characters" spellcheck="false" maxlength="12" disabled aria-describedby="codeHint" />
+              <span class="field-hint" id="codeHint">The 8-character code the organiser sent you privately.</span>
             </label>
 
             <button class="btn btn-primary btn-block" id="revealBtn" disabled>
@@ -171,6 +172,7 @@
           </div>
 
           <ul class="rules">
+            <li>You need the <b>secret code</b> the organiser sent you.</li>
             <li>You can reveal your name <b>only once</b>.</li>
             <li>Names are randomly assigned and <b>cannot be changed</b>.</li>
             <li>No one gets themselves, and everyone gets exactly one person.</li>
