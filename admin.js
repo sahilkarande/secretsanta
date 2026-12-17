@@ -1,6 +1,6 @@
 /* =========================================================
    Secret Santa admin panel
-   - The full draw and all codes are locked inside config.js with
+   - The full draw and the birthdates are locked inside config.js with
      the organiser passcode; they are only unlocked in memory here.
    - Changes are saved (still locked) in this browser first. To
      publish them, download config.js and replace the file.
@@ -12,11 +12,9 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const TEMPLATE_KEY = "ss26.msgTemplate";
 
   let cfg = Core.getConfig();
-  let secrets = null;               // { map, codes, pass } — memory only, never stored
-  const sentThisSession = new Set();
+  let secrets = null;               // { map, codes, dobs, pass } — memory only, never stored
 
   /* ---------- helpers ---------- */
   let toastTimer;
@@ -113,7 +111,7 @@
       $("#passInput").select();
       return;
     }
-    secrets = { map: s.map, codes: s.codes, pass };
+    secrets = { map: s.map, codes: s.codes, dobs: s.dobs, pass };
     $("#passInput").value = "";
     showApp();
   });
@@ -126,7 +124,7 @@
     if (cfg.students.length < 3) { err.textContent = "config.js needs at least 3 students."; err.hidden = false; return; }
     err.hidden = true;
     const n = cfg.students.length;
-    const next = { map: Core.newDraw(n), codes: cfg.students.map(() => Core.randomCode()), pass: a };
+    const next = { map: Core.newDraw(n), codes: cfg.students.map(() => Core.randomCode()), dobs: new Array(n).fill(null), pass: a };
     await relock(cfg, next, { newDraw: true }, `🎉 Draw and ${n} codes created.`);
     if (secrets) { e.target.reset(); showApp(); }
   });
@@ -181,15 +179,16 @@
 
     const showing = $("#showNames").checked;
     const q = $("#drawSearch").value.trim().toLowerCase();
-    const rows = names.map((giver, idx) => ({ giver, recipient: names[map[idx]], seen: revealed.has(idx) }))
+    const rows = names.map((giver, idx) => ({ giver, recipient: names[map[idx]], seen: revealed.has(idx), dob: !!secrets.dobs[idx] }))
       .filter((r) => !q || r.giver.toLowerCase().includes(q) || (showing && r.recipient.toLowerCase().includes(q)))
       .sort((a, b) => a.giver.localeCompare(b.giver));
     $("#drawTable tbody").innerHTML = rows.length
       ? rows.map((r, k) => `<tr>
           <td>${k + 1}</td><td>${esc(r.giver)}</td><td class="arrow">→</td>
           <td class="recipient">${esc(r.recipient)}</td>
+          <td><span class="pill ${r.dob ? "yes" : "no"}">${r.dob ? "🎂 Birthdate" : "Tell them yourself"}</span></td>
           <td><span class="pill ${r.seen ? "yes" : "no"}">${r.seen ? "Revealed" : "Not yet"}</span></td></tr>`).join("")
-      : `<tr><td colspan="5" class="muted">No student matches "${esc(q)}".</td></tr>`;
+      : `<tr><td colspan="6" class="muted">No student matches "${esc(q)}".</td></tr>`;
   }
   $("#showNames").addEventListener("change", (e) => {
     $(".a-panel[data-panel=draw]").classList.toggle("hide-names", !e.target.checked);
@@ -204,66 +203,59 @@
     toast("📥 Draw downloaded. Keep it private!");
   });
 
-  /* ---------- codes ---------- */
-  const siteLink = () => new URL("./", location.href).href;
-  function defaultTemplate() {
-    const day = Core.formats(cfg)["event-day"];
-    return `Hi {name}! 🎅 Your Secret Santa code is {code}\nOpen {link}, pick your name and enter this code to see who you're gifting. Keep it secret until ${day}! 🤫`;
+  /* ---------- birthdates ---------- */
+  const toDMY = (iso) => iso ? iso.split("-").reverse().join("-") : "";
+  const keyOf = (s) => s.replace(/\s+/g, " ").trim().toLowerCase();
+  function dobText() {
+    return cfg.students.map((nm, i) => `${nm}, ${toDMY(secrets.dobs[i])}`).join("\n");
   }
-  function message(i) {
-    const tpl = $("#msgTemplate").value || defaultTemplate();
-    return tpl.replaceAll("{name}", cfg.students[i].split(" ")[0])
-      .replaceAll("{code}", secrets.codes[i])
-      .replaceAll("{link}", siteLink());
-  }
-  function renderCodes() {
-    const q = $("#codesSearch").value.trim().toLowerCase();
-    const rows = cfg.students.map((name, i) => ({ name, i }))
-      .filter((r) => !q || r.name.toLowerCase().includes(q))
-      .sort((a, b) => a.name.localeCompare(b.name));
-    $("#codesTable tbody").innerHTML = rows.length ? rows.map((r, k) => `<tr>
-        <td>${k + 1}</td>
-        <td>${esc(r.name)}</td>
-        <td class="code-cell">${esc(secrets.codes[r.i])}</td>
-        <td class="actions">
-          <button class="btn-xs ${sentThisSession.has(r.i) ? "done" : ""}" data-copy="${r.i}">${sentThisSession.has(r.i) ? "✓ Copied" : "Copy message"}</button>
-          <a class="btn-xs wa" data-wa="${r.i}" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(message(r.i))}">WhatsApp</a>
-        </td>
-        <td><button class="btn-xs" data-regen="${r.i}" title="Give ${esc(r.name)} a new code">New code</button></td>
-      </tr>`).join("")
-      : `<tr><td colspan="5" class="muted">No student matches "${esc(q)}".</td></tr>`;
-  }
-  $("#codesSearch").addEventListener("input", renderCodes);
-  $("#showCodes").addEventListener("change", (e) => $(".a-panel[data-panel=codes]").classList.toggle("hide-names", !e.target.checked));
-  $("#msgTemplate").addEventListener("input", (e) => {
-    Core.store.set(TEMPLATE_KEY, e.target.value);
-    renderCodes();
-  });
-  $("#codesTable").addEventListener("click", async (e) => {
-    const c = e.target.closest("[data-copy]");
-    const w = e.target.closest("[data-wa]");
-    const r = e.target.closest("[data-regen]");
-    if (c) {
-      const i = Number(c.dataset.copy);
-      if (await copy(message(i))) { sentThisSession.add(i); renderCodes(); toast(`📋 Message for ${cfg.students[i]} copied.`); }
-      else toast("⚠️ Couldn't copy. Select the code and copy it by hand.");
-    } else if (w) {
-      sentThisSession.add(Number(w.dataset.wa));
-      setTimeout(renderCodes, 300);
-    } else if (r) {
-      const i = Number(r.dataset.regen);
-      if (!confirm(`Give ${cfg.students[i]} a new code?\n\nTheir old code stops working once you publish. Their recipient stays the same.`)) return;
-      const codes = [...secrets.codes];
-      codes[i] = Core.randomCode();
-      await relock(cfg, { ...secrets, codes }, { reseal: [i] }, `🔑 New code for ${cfg.students[i]}: send it to them.`);
+  /** Lines of "Name, date" (or Name<TAB>date) -> dobs array aligned to students + problems. */
+  function parseDobs(text) {
+    const idx = new Map(cfg.students.map((s, i) => [keyOf(s), i]));
+    const dobs = new Array(cfg.students.length).fill(null);
+    const unknown = [], invalid = [], repeated = [];
+    for (const line of text.split(/\r?\n/)) {
+      if (!line.trim()) continue;
+      const cut = Math.max(line.lastIndexOf(","), line.lastIndexOf("\t"));
+      const name = (cut >= 0 ? line.slice(0, cut) : line).trim();
+      const date = cut >= 0 ? line.slice(cut + 1).trim() : "";
+      const i = idx.get(keyOf(name));
+      if (i === undefined) { unknown.push(name); continue; }
+      if (!date) continue;
+      const iso = Core.normalizeDob(date);
+      if (!iso) { invalid.push(`${name} (${date})`); continue; }
+      if (dobs[i]) repeated.push(name);
+      dobs[i] = iso;
     }
-  });
-  $("#codesCsvBtn").addEventListener("click", () => {
-    const lines = [csvLine(["Student", "Code", "Message"])]
-      .concat(cfg.students.map((nm, i) => ({ nm, i })).sort((a, b) => a.nm.localeCompare(b.nm))
-        .map(({ nm, i }) => csvLine([nm, secrets.codes[i], message(i)])));
-    download("secret-santa-codes.csv", "﻿" + lines.join("\r\n"), "text/csv");
-    toast("📥 Codes downloaded. Keep this file private!");
+    const missing = cfg.students.filter((_, i) => !dobs[i]);
+    return { dobs, unknown, invalid, repeated, missing };
+  }
+  function renderDobCheck() {
+    const r = parseDobs($("#dobInput").value);
+    const set = r.dobs.filter(Boolean).length;
+    $("#dobSummary").innerHTML = [
+      [set === cfg.students.length, `${set} / ${cfg.students.length} have a birthdate`],
+      [!r.unknown.length, r.unknown.length ? `${r.unknown.length} name(s) not in the list` : "All names match"],
+      [!r.invalid.length, r.invalid.length ? `${r.invalid.length} invalid date(s)` : "All dates valid"],
+    ].map(([ok, label]) => `<span class="${ok ? "" : "bad"}">${ok ? "✓" : "✗"} ${esc(label)}</span>`).join("");
+    const warns = [];
+    if (r.unknown.length) warns.push(`<b>Not in the student list</b> (check spelling): ${r.unknown.map(esc).join(", ")}`);
+    if (r.invalid.length) warns.push(`<b>Invalid dates</b> (use DD-MM-YYYY): ${r.invalid.map(esc).join(", ")}`);
+    if (r.repeated.length) warns.push(`<b>Listed twice</b> (last one used): ${r.repeated.map(esc).join(", ")}`);
+    if (r.missing.length) warns.push(`<b>No birthdate</b>, so they can't reveal online: ${r.missing.map(esc).join(", ")}`);
+    $("#dobWarn").hidden = !warns.length;
+    $("#dobWarn").innerHTML = warns.join("<br>");
+    return r;
+  }
+  $("#dobCheck").addEventListener("click", renderDobCheck);
+  $("#dobInput").addEventListener("input", () => { clearTimeout(renderDobCheck.t); renderDobCheck.t = setTimeout(renderDobCheck, 400); });
+  $("#dobSave").addEventListener("click", async () => {
+    const r = renderDobCheck();
+    if (r.unknown.length || r.invalid.length) { toast("⚠️ Fix the names or dates marked in red first."); return; }
+    if (JSON.stringify(r.dobs) === JSON.stringify(secrets.dobs)) { toast("No changes to save."); return; }
+    const set = r.dobs.filter(Boolean).length;
+    if (!confirm(`Lock the draw with ${set} birthdate(s)?${r.missing.length ? `\n\n${r.missing.length} student(s) have none and can't reveal online.` : ""}\n\nThe draw stays the same.`)) return;
+    await relock(cfg, { ...secrets, dobs: r.dobs }, {}, `🎂 Locked with ${set} birthdates. Publish config.js to apply.`);
   });
 
   /* ---------- students ---------- */
@@ -293,13 +285,14 @@
     const names = renderNamesPreview();
     if (names.length < 3) { toast("⚠️ Add at least 3 students."); return; }
     if (JSON.stringify(names) === JSON.stringify(cfg.students)) { toast("No changes to save."); return; }
-    const byName = new Map(cfg.students.map((s, i) => [s.toLowerCase(), secrets.codes[i]]));
-    const codes = names.map((nm) => byName.get(nm.toLowerCase()) || Core.randomCode());
+    const byName = new Map(cfg.students.map((s, i) => [s.toLowerCase(), i]));
+    const codes = names.map((nm) => byName.has(nm.toLowerCase()) ? secrets.codes[byName.get(nm.toLowerCase())] : Core.randomCode());
+    const dobs = names.map((nm) => byName.has(nm.toLowerCase()) ? secrets.dobs[byName.get(nm.toLowerCase())] : null);
     const fresh = names.filter((nm) => !byName.has(nm.toLowerCase())).length;
     const ok = confirm(`Save ${names.length} students?\n\nThis makes a NEW draw: everyone's recipient changes.`
-      + (fresh ? `\n${fresh} new student(s) get a new code. Everyone else keeps theirs.` : "\nEveryone keeps their code."));
+      + (fresh ? `\n${fresh} new student(s) have no birthdate yet. Add it on the Birthdates tab.` : "\nBirthdates stay with each name."));
     if (!ok) return;
-    await relock({ ...cfg, students: names, sealed: null }, { ...secrets, map: Core.newDraw(names.length), codes },
+    await relock({ ...cfg, students: names, sealed: null }, { ...secrets, map: Core.newDraw(names.length), codes, dobs },
       { newDraw: true }, `✅ Saved ${names.length} students. New draw ready.`);
   });
 
@@ -391,11 +384,6 @@
     if (!confirm("Make a completely new draw?\n\nEveryone's recipient changes. Codes stay the same. Students who already revealed will have the wrong name.")) return;
     await relock(cfg, { ...secrets, map: Core.newDraw(cfg.students.length) }, { newDraw: true }, "🔀 New draw created.");
   });
-  $("#regenAllBtn").addEventListener("click", async () => {
-    if (!confirm("Replace EVERY student's code?\n\nAll old codes stop working once you publish, and you'll need to send everyone their new code.")) return;
-    sentThisSession.clear();
-    await relock(cfg, { ...secrets, codes: cfg.students.map(() => Core.randomCode()) }, {}, "🔑 All codes replaced. Send everyone their new code.");
-  });
   $("#resetRevealsBtn").addEventListener("click", () => {
     const n = Core.getRevealed(cfg).size;
     if (!confirm(`Reset ${n} reveal(s) in this browser? Every name unlocks again here. The draw stays the same.`)) return;
@@ -415,8 +403,8 @@
     if (!secrets) return;
     renderStatus();
     renderDraw();
-    if (!$("#msgTemplate").value) $("#msgTemplate").value = Core.store.get(TEMPLATE_KEY, "") || defaultTemplate();
-    renderCodes();
+    $("#dobInput").value = dobText();
+    renderDobCheck();
     $("#namesInput").value = namesText(cfg.students);
     renderNamesPreview();
     fillDates();

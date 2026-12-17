@@ -86,7 +86,7 @@
           <div class="step-num">01</div>
           <div class="step-icon"><svg viewBox="0 0 24 24"><use href="#ico-user"/></svg></div>
           <h3>Find Yourself</h3>
-          <p>Pick your name and enter your private code</p>
+          <p>Pick your name and enter your birthdate</p>
         </li>
         <li class="step-arrow" aria-hidden="true">→</li>
         <li class="glass step reveal-up">
@@ -131,6 +131,8 @@
             <p class="result-label">Your Secret Santa recipient is</p>
             <p class="result-name" id="resultName"></p>
             <p class="result-note">🤫 Keep it secret until <span data-f="event-day">23 December</span>!</p>
+            <div class="result-timer" id="resultTimer" aria-hidden="true"><span id="resultBar"></span></div>
+            <p class="result-countdown" id="resultCountdown">Disappears in 30s. Remember it!</p>
           </div>
           <div class="stage-snow"></div>
         </div>
@@ -140,7 +142,7 @@
             <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><use href="#ico-gift"/></svg>
             Get Your Secret Santa Name
           </h2>
-          <p class="panel-sub" id="panelSub">Pick your name, enter your secret code, then open the box.</p>
+          <p class="panel-sub" id="panelSub">Pick your name, enter your birthdate, then open the box.</p>
 
           <div class="flow" id="flow">
             <label class="field">
@@ -154,10 +156,10 @@
             </label>
 
             <label class="field">
-              <span class="field-label">2 · Your secret code</span>
-              <input type="text" id="codeInput" class="code-input" placeholder="XXXX-XXXX" autocomplete="off"
-                     autocapitalize="characters" spellcheck="false" maxlength="12" disabled aria-describedby="codeHint" />
-              <span class="field-hint" id="codeHint">The 8-character code the organiser sent you privately.</span>
+              <span class="field-label">2 · Your birthdate</span>
+              <input type="text" id="codeInput" class="code-input" placeholder="DD-MM-YYYY" autocomplete="bday"
+                     inputmode="numeric" spellcheck="false" maxlength="10" disabled aria-describedby="codeHint" />
+              <span class="field-hint" id="codeHint">Day, month, year. For example 14-03-2003.</span>
             </label>
 
             <button class="btn btn-primary btn-block" id="revealBtn" disabled>
@@ -167,13 +169,14 @@
 
           <div class="already" id="already" hidden>
             <p class="already-title">✅ <span id="alreadyName"></span>, your name has been revealed.</p>
-            <p>For secrecy, it can't be shown again here. Keep it to yourself until <span data-f="event-day">23 December</span>!</p>
+            <p>It's now locked and won't be shown again. Forgot it? Ask the organiser. Keep it to yourself until <span data-f="event-day">23 December</span>!</p>
             <button class="btn btn-ghost" id="anotherBtn">Done — hand over to next person</button>
           </div>
 
           <ul class="rules">
-            <li>You need the <b>secret code</b> the organiser sent you.</li>
-            <li>You can reveal your name <b>only once</b>.</li>
+            <li>Unlock with <b>your own birthdate</b>.</li>
+            <li>The name shows for <b>30 seconds only</b>, then it locks.</li>
+            <li>Forgot it? <b>Ask the organiser</b>.</li>
             <li>Names are randomly assigned and <b>cannot be changed</b>.</li>
             <li>No one gets themselves, and everyone gets exactly one person.</li>
             <li>Keep it a secret until the final reveal!</li>

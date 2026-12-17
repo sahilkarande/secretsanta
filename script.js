@@ -203,6 +203,8 @@
     const code = $("#codeInput");
     const codeHint = $("#codeHint");
     const CODE_HINT = codeHint.textContent;
+    const SHOW_SECONDS = 30;
+    let hideTimer = null;
     const btn = $("#revealBtn");
     const box = $("#giftbox");
     const flow = $("#flow");
@@ -239,8 +241,15 @@
       state.selected = id;
       input.value = STUDENTS[id];
       closeList();
-      code.disabled = false;
       code.value = "";
+      if (!Core.usesDob(CFG, id)) {
+        code.disabled = true;
+        setHint(`🎅 ${STUDENTS[id].split(" ")[0]}, your birthdate isn't set up. Ask the organiser for your Secret Santa name.`, true);
+        code.classList.remove("bad");
+        updateButton();
+        return;
+      }
+      code.disabled = false;
       setHint(CODE_HINT, false);
       updateButton();
       code.focus();
@@ -261,7 +270,7 @@
     }
 
     function updateButton() {
-      const ready = READY && state.selected !== null && Core.normalizeCode(code.value).length === 8 && !state.busy;
+      const ready = READY && state.selected !== null && !!Core.normalizeDob(code.value) && !state.busy;
       btn.disabled = !ready;
       box.disabled = !ready;
       box.classList.toggle("ready", ready);
@@ -298,9 +307,9 @@
     document.addEventListener("click", (e) => { if (!e.target.closest("#combo")) closeList(); });
 
     code.addEventListener("input", () => {
-      // auto-format as XXXX-XXXX
-      const raw = Core.normalizeCode(code.value).slice(0, 8);
-      code.value = raw.length > 4 ? raw.slice(0, 4) + "-" + raw.slice(4) : raw;
+      // auto-format as DD-MM-YYYY while typing digits
+      const digits = code.value.replace(/\D/g, "").slice(0, 8);
+      code.value = [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join("-");
       if (code.classList.contains("bad")) setHint(CODE_HINT, false);
       updateButton();
     });
@@ -313,18 +322,18 @@
     async function runReveal() {
       const id = state.selected;
       if (id === null || state.busy || !READY) return;
-      if (Core.normalizeCode(code.value).length !== 8) { setHint("Enter all 8 characters of your code.", true); return; }
+      if (!Core.normalizeDob(code.value)) { setHint("Enter a real date as DD-MM-YYYY, e.g. 14-03-2003.", true); return; }
       if (revealed.has(id)) { toast("🔒 This name has already been revealed."); clearSelection(); return; }
 
       state.busy = true;
       updateButton();
       const btnText = btn.textContent;
-      btn.textContent = "Checking your code…";
+      btn.textContent = "Checking…";
       const recipient = await Core.openRecipient(CFG, id, code.value);
       btn.textContent = btnText;
       if (!recipient) {
         state.busy = false;
-        setHint(`That code doesn't match ${STUDENTS[id]}. Check it and try again.`, true);
+        setHint(`That birthdate doesn't match ${STUDENTS[id]}. Check it and try again.`, true);
         updateButton();
         code.focus();
         code.select();
@@ -345,8 +354,10 @@
       box.classList.add("open");
       burst();
       $("#resultName").textContent = recipient;
+      $("#result").classList.remove("gone");
       $("#result").classList.add("show");
-      $("#panelSub").textContent = "🎉 Ho ho ho! Your recipient has been revealed.";
+      $("#panelSub").textContent = `🎉 Ho ho ho! Remember this name: it disappears in ${SHOW_SECONDS} seconds.`;
+      startHideTimer();
 
       flow.hidden = true;
       flow.style.pointerEvents = "";
@@ -356,19 +367,47 @@
       render("");
     }
 
+    function startHideTimer() {
+      const timer = $("#resultTimer");
+      const label = $("#resultCountdown");
+      timer.style.setProperty("--secs", `${SHOW_SECONDS}s`);
+      timer.classList.remove("run"); void timer.offsetWidth; timer.classList.add("run");
+      const end = Date.now() + SHOW_SECONDS * 1000;
+      clearInterval(hideTimer);
+      hideTimer = setInterval(() => {
+        const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+        label.textContent = left ? `Disappears in ${left}s. Remember it!` : "";
+        if (!left) hideName();
+      }, 250);
+    }
+
+    function hideName() {
+      clearInterval(hideTimer);
+      hideTimer = null;
+      $("#result").classList.add("gone");
+      $("#resultCountdown").textContent = "🔒 Hidden and locked. Forgot it? Ask the organiser.";
+      setTimeout(() => { $("#resultName").textContent = ""; }, 900);
+      $("#panelSub").textContent = "🔒 Your name is locked. The rest of the site is all yours!";
+    }
+
+    // never leave a name on screen when the tab is hidden or closed
+    document.addEventListener("visibilitychange", () => { if (document.hidden && hideTimer) hideName(); });
+
     function resetStage() {
+      if (hideTimer) hideName();
       state.busy = false;
       state.selected = null;
       input.value = "";
       clearSelection();
-      $("#result").classList.remove("show");
+      $("#result").classList.remove("show", "gone");
       $("#resultName").textContent = "";
+      $("#resultTimer").classList.remove("run");
       box.classList.remove("open", "shaking", "ready");
       // restart lid/box animations cleanly
       void box.offsetWidth;
       already.hidden = true;
       flow.hidden = false;
-      $("#panelSub").textContent = "Pick your name, enter your secret code, then open the box.";
+      $("#panelSub").textContent = "Pick your name, enter your birthdate, then open the box.";
       input.focus();
     }
 
@@ -377,7 +416,7 @@
       const note = document.createElement("p");
       note.className = "closed-note";
       note.textContent = Core.cryptoAvailable()
-        ? "🎅 Reveals aren't open yet. The organiser is still preparing the codes. Check back soon!"
+        ? "🎅 Reveals aren't open yet. The organiser is still setting things up. Check back soon!"
         : "⚠️ This browser can't open the locked names. Open the site over https (or in a newer browser).";
       flow.before(note);
       input.disabled = true;

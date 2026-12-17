@@ -406,6 +406,12 @@ main, .footer, .nav { position: relative; z-index: 2; }
 .code-input.bad { border-color: rgba(255, 77, 94, .8); box-shadow: 0 0 0 4px rgba(229, 36, 59, .15); animation: nope .45s; }
 @keyframes nope { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 .field-hint.error { color: #ff8f9a; }
+.result-timer { width: min(320px, 80%); height: 6px; margin: 1rem auto .5rem; border-radius: 999px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.result-timer span { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--red), var(--gold)); transform-origin: left; }
+.result-timer.run span { animation: drain var(--secs, 30s) linear forwards; }
+@keyframes drain { to { transform: scaleX(0); } }
+.result-countdown { margin: 0; font-size: .88rem; color: var(--ice); }
+.result.gone .result-name { filter: blur(14px); opacity: 0; transition: filter .8s, opacity .8s; }
 .closed-note { margin: 0 0 1rem; padding: .8rem 1rem; border-radius: 12px; font-size: .92rem; background: rgba(255, 207, 92, .08); border: 1px solid rgba(255, 207, 92, .4); }
 .confirm { display: flex; align-items: center; gap: .75rem; cursor: pointer; user-select: none; font-size: .98rem; }
 .confirm input { position: absolute; opacity: 0; pointer-events: none; }

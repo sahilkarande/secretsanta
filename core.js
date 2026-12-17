@@ -30,7 +30,8 @@
     premium: "Premium",
   };
 
-  const STUDENT_ITER = 100000;
+  const STUDENT_ITER = 100000;   // random codes (older locks)
+  const DOB_ITER = 600000;       // birthdates: few possible values, so make each guess slow
   const ADMIN_ITER = 300000;
   const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 32 chars, no 0/O/1/I
   const PAD_TO = 96;                                         // hide name lengths
@@ -50,15 +51,20 @@
   /* ---------- settings ---------- */
   const FILE_CONFIG = window.SANTA_CONFIG || null;
 
-  function hasDraft() { return !!store.get(KEYS.draft, null); }
-  /** Admin's draft in this browser wins; otherwise config.js. */
-  function getConfig() {
+  function hasDraft() { return !!liveDraft(); }
+  /** Admin's draft in this browser wins, unless config.js was published after it. */
+  function liveDraft() {
     const draft = store.get(KEYS.draft, null);
-    const cfg = (draft && draft.version === 2 ? draft : null) || FILE_CONFIG;
+    if (!draft || draft.version !== 2 || !draft.savedAt) return null;
+    if (FILE_CONFIG && FILE_CONFIG.updatedAt && FILE_CONFIG.updatedAt > draft.savedAt) return null; // stale
+    return draft;
+  }
+  function getConfig() {
+    const cfg = liveDraft() || FILE_CONFIG;
     if (!cfg || !Array.isArray(cfg.students)) throw new Error("config.js is missing or broken");
     return cfg;
   }
-  function saveDraft(cfg) { return store.set(KEYS.draft, { ...cfg, version: 2 }); }
+  function saveDraft(cfg) { return store.set(KEYS.draft, { ...cfg, version: 2, savedAt: new Date().toISOString() }); }
   function clearDraft() { store.remove(KEYS.draft); }
 
   /** Draw is set up and locked for every student. */
@@ -143,17 +149,37 @@
   }
   /** Throws if the secret is wrong. */
   async function unseal(box, secret, iter) {
-    const key = await deriveKey(secret, unb64(box.s), iter);
+    const key = await deriveKey(secret, unb64(box.s), box.i || iter);
     const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(box.iv) }, key, unb64(box.c));
     return JSON.parse(dec.decode(plain));
   }
 
   const padded = (name) => ({ r: name, p: "~".repeat(Math.max(0, PAD_TO - name.length)) });
 
-  /** Student side: code -> recipient name, or null if the code is wrong. */
-  async function openRecipient(cfg, index, code) {
+  /** "2003-03-14", "14-03-2003", "14/3/2003", "14.03.2003" -> "2003-03-14" (or null). Day first, Indian style. */
+  function normalizeDob(s) {
+    const str = String(s || "").trim();
+    let y, m, d;
+    let mt = str.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+    if (mt) [, y, m, d] = mt;
+    else if ((mt = str.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/))) [, d, m, y] = mt;
+    else return null;
+    y = +y; m = +m; d = +d;
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+    if (y < 1950 || y > new Date().getFullYear()) return null;
+    return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
+  const dobSecret = (dob) => "dob:" + dob;
+  /** Student i can unlock with a birthdate (the organiser added one). */
+  const usesDob = (cfg, i) => !!(cfg.sealed && cfg.sealed[i] && cfg.sealed[i].k === "dob");
+
+  /** Student side: birthdate -> recipient name, or null if it doesn't match. */
+  async function openRecipient(cfg, index, dob) {
+    const norm = normalizeDob(dob);
+    if (!norm) return null;
     try {
-      const out = await unseal(cfg.sealed[index], normalizeCode(code), STUDENT_ITER);
+      const out = await unseal(cfg.sealed[index], dobSecret(norm), DOB_ITER);
       return typeof out.r === "string" ? out.r : null;
     } catch { return null; }
   }
@@ -163,13 +189,17 @@
     if (!cfg.admin) return null;
     try {
       const s = await unseal(cfg.admin, pass, ADMIN_ITER);
-      return isValidAssignment(s.map, cfg.students.length) && s.codes.length === cfg.students.length ? s : null;
+      const n = cfg.students.length;
+      if (!isValidAssignment(s.map, n) || s.codes.length !== n) return null;
+      s.dobs = Array.isArray(s.dobs) && s.dobs.length === n ? s.dobs : new Array(n).fill(null);
+      return s;
     } catch { return null; }
   }
 
   /**
    * Lock a draw into a config.
-   * secrets = { map, codes, pass }.
+   * secrets = { map, codes, dobs, pass }. Students with a birthdate are locked
+   * with it; the rest stay locked with their random code (only the organiser has it).
    * options:
    *   reseal     - student indexes to re-lock; default all. [] = none (passcode change).
    *   newDraw    - true when the map changed: gives the draw a new id, so reveal
@@ -177,19 +207,23 @@
    */
   async function lockDraw(cfg, secrets, { reseal = null, newDraw: isNewDraw = false, onProgress } = {}) {
     const { map, codes, pass } = secrets;
+    const dobs = secrets.dobs || [];
     const n = cfg.students.length;
     if (!isValidAssignment(map, n) || codes.length !== n) throw new Error("Draw failed validation");
     const todo = reseal || cfg.students.map((_, i) => i);
     const sealed = Array.isArray(cfg.sealed) && cfg.sealed.length === n ? [...cfg.sealed] : new Array(n).fill(null);
     let done = 0;
     await Promise.all(todo.map((i) =>
-      seal(padded(cfg.students[map[i]]), normalizeCode(codes[i]), STUDENT_ITER).then((box) => {
+      (dobs[i]
+        ? seal(padded(cfg.students[map[i]]), dobSecret(dobs[i]), DOB_ITER).then((b) => ({ ...b, k: "dob", i: DOB_ITER }))
+        : seal(padded(cfg.students[map[i]]), normalizeCode(codes[i]), STUDENT_ITER).then((b) => ({ ...b, k: "code" }))
+      ).then((box) => {
         sealed[i] = box;
         done++; if (onProgress) onProgress(done, todo.length);
       })));
     if (sealed.some((b) => !b)) throw new Error("Some students are not locked");
     const drawId = isNewDraw || !cfg.drawId ? randomId() : cfg.drawId;
-    const admin = await seal({ map, codes }, pass, ADMIN_ITER);
+    const admin = await seal({ map, codes, dobs }, pass, ADMIN_ITER);
     return { ...cfg, drawId, sealed, admin };
   }
 
@@ -254,7 +288,7 @@
   window.SantaCore = {
     KEYS, CATEGORIES, store,
     FILE_CONFIG, getConfig, saveDraft, clearDraft, hasDraft, sameAsFile, toConfigFile, isReady,
-    cryptoAvailable, randomCode, normalizeCode, newDraw, isValidAssignment,
+    cryptoAvailable, randomCode, normalizeCode, normalizeDob, usesDob, newDraw, isValidAssignment,
     openRecipient, openAdmin, lockDraw,
     getRevealed, setRevealed, clearRevealed,
     parseNames, eventInstant, formats,
