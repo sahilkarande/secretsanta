@@ -98,154 +98,136 @@ window.SANTA_CONFIG = {
   ],
   "gifts": [
     {
-      "name": "Dev Mug",
-      "emoji": "☕",
-      "price": "₹199 – ₹399",
-      "cat": [
-        "budget",
-        "tech"
-      ],
-      "desc": "A </> mug for the person who runs on caffeine and code."
-    },
-    {
-      "name": "Desk Buddy",
-      "emoji": "🐧",
-      "price": "₹300 – ₹500",
-      "cat": [
-        "budget",
-        "fun"
-      ],
-      "desc": "A Linux penguin or bobblehead to keep them company during long labs."
-    },
-    {
-      "name": "Desk Plant",
-      "emoji": "🪴",
-      "price": "₹200 – ₹400",
-      "cat": [
-        "budget",
-        "useful"
-      ],
-      "desc": "A succulent or money plant. Low maintenance, high vibes."
-    },
-    {
-      "name": "Chocolate Hamper",
+      "name": "Chocolate Bar + Cute Note",
       "emoji": "🍫",
-      "price": "₹250 – ₹600",
+      "price": "₹50 – ₹150",
       "cat": [
         "budget"
       ],
-      "desc": "Never fails. Add a cute note and you're done."
+      "desc": "A Dairy Milk or KitKat with a handwritten note. Never fails."
     },
     {
       "name": "Sticker Pack",
       "emoji": "🏷️",
-      "price": "₹200 – ₹300",
+      "price": "₹50 – ₹150",
       "cat": [
         "budget",
         "tech"
       ],
-      "desc": "Python, Spark, Hadoop and meme stickers for laptop glory."
+      "desc": "Python, Spark, SQL and meme stickers for laptop glory."
     },
     {
-      "name": "A Good Book",
-      "emoji": "📚",
-      "price": "₹250 – ₹600",
+      "name": "Funky Keychain",
+      "emoji": "🔑",
+      "price": "₹50 – ₹150",
       "cat": [
+        "budget",
+        "fun"
+      ],
+      "desc": "A mini rubber duck, a tiny keyboard, or their favourite character."
+    },
+    {
+      "name": "Sticky Notes + Pen Set",
+      "emoji": "🖊️",
+      "price": "₹80 – ₹200",
+      "cat": [
+        "budget",
         "useful"
       ],
-      "desc": "Atomic Habits, Clean Code, or a light novel for the commute."
+      "desc": "Colourful sticky notes and a smooth gel pen for class notes."
     },
     {
-      "name": "Planner / Journal",
+      "name": "Pocket Notebook",
       "emoji": "📓",
-      "price": "₹250 – ₹500",
+      "price": "₹80 – ₹250",
       "cat": [
         "useful",
         "budget"
       ],
-      "desc": "For placement prep schedules and to-do lists they'll actually follow."
+      "desc": "A small journal for to-dos, placement prep and random ideas."
     },
     {
-      "name": "Insulated Bottle",
-      "emoji": "🧴",
-      "price": "₹350 – ₹650",
+      "name": "Coffee Mug",
+      "emoji": "☕",
+      "price": "₹150 – ₹350",
+      "cat": [
+        "useful",
+        "tech"
+      ],
+      "desc": "A plain or </> mug for the person who runs on chai and code."
+    },
+    {
+      "name": "Mini Desk Plant",
+      "emoji": "🪴",
+      "price": "₹100 – ₹300",
       "cat": [
         "useful"
       ],
-      "desc": "Hot chai in the morning, still hot after the third lecture."
+      "desc": "A small succulent or money plant. Low maintenance, high vibes."
     },
     {
-      "name": "Desk Organizer",
-      "emoji": "🗂️",
-      "price": "₹300 – ₹600",
+      "name": "Cable Organiser Clips",
+      "emoji": "🔌",
+      "price": "₹80 – ₹200",
       "cat": [
-        "useful"
+        "tech",
+        "useful",
+        "budget"
       ],
-      "desc": "Tame the cable chaos around their workstation."
+      "desc": "Tame the charger chaos on their desk."
     },
     {
-      "name": "Wireless Mouse",
-      "emoji": "🖱️",
-      "price": "₹400 – ₹700",
+      "name": "Phone Stand",
+      "emoji": "📱",
+      "price": "₹100 – ₹250",
       "cat": [
         "tech",
         "useful"
       ],
-      "desc": "A quiet-click mouse. Their lab neighbours will thank you."
+      "desc": "Foldable stand for video calls and lecture recordings."
     },
     {
-      "name": "Cable Organizer Kit",
-      "emoji": "🔌",
-      "price": "₹200 – ₹400",
+      "name": "Mouse Pad",
+      "emoji": "🖱️",
+      "price": "₹100 – ₹300",
+      "cat": [
+        "tech"
+      ],
+      "desc": "A fun-printed pad. Bonus points for a dev joke on it."
+    },
+    {
+      "name": "Laptop Webcam Cover",
+      "emoji": "📷",
+      "price": "₹50 – ₹150",
       "cat": [
         "tech",
         "budget"
       ],
-      "desc": "Clips, ties and a pouch for every charger they own."
+      "desc": "Small, useful, and a little bit paranoid. Perfect."
     },
     {
-      "name": "LED Desk Light",
-      "emoji": "💡",
-      "price": "₹350 – ₹700",
+      "name": "Snack Hamper",
+      "emoji": "🍿",
+      "price": "₹250 – ₹500",
       "cat": [
-        "tech",
-        "useful"
-      ],
-      "desc": "USB light for late-night Spark jobs and assignment deadlines."
-    },
-    {
-      "name": "Laptop Stand",
-      "emoji": "💻",
-      "price": "₹450 – ₹700",
-      "cat": [
-        "tech",
         "premium"
       ],
-      "desc": "Foldable aluminium stand. Better posture, better code."
+      "desc": "Chips, biscuits and chocolates in a small basket. A crowd-pleaser."
     },
     {
-      "name": "Wired Earphones (Good)",
-      "emoji": "🎧",
-      "price": "₹500 – ₹700",
+      "name": "Paperback Book",
+      "emoji": "📚",
+      "price": "₹250 – ₹500",
       "cat": [
         "premium",
-        "tech"
+        "useful"
       ],
-      "desc": "Quality wired buds for focus mode and lectures on repeat."
+      "desc": "A popular paperback: Atomic Habits, Ikigai, or a light novel."
     },
     {
-      "name": "Personalised Hoodie Print",
-      "emoji": "🧥",
-      "price": "₹600 – ₹700",
-      "cat": [
-        "premium"
-      ],
-      "desc": "A custom 'PGCP-BDA 2026' print, a batch keepsake."
-    },
-    {
-      "name": "Scented Candle Set",
+      "name": "Scented Candle",
       "emoji": "🕯️",
-      "price": "₹450 – ₹700",
+      "price": "₹200 – ₹450",
       "cat": [
         "premium"
       ],
@@ -254,7 +236,7 @@ window.SANTA_CONFIG = {
     {
       "name": "Bug Fixing Kit",
       "emoji": "🐞",
-      "price": "₹200 – ₹350",
+      "price": "₹100 – ₹250",
       "cat": [
         "fun",
         "tech"
@@ -264,27 +246,27 @@ window.SANTA_CONFIG = {
     {
       "name": "Motivation in a Box",
       "emoji": "📦",
-      "price": "₹200",
+      "price": "₹50 – ₹100",
       "cat": [
         "fun",
         "budget"
       ],
-      "desc": "An empty box, beautifully wrapped. Add a real chocolate inside, please."
+      "desc": "An empty box, beautifully wrapped. Add a real toffee inside, please."
     },
     {
       "name": "Corporate Survival Kit",
       "emoji": "💼",
-      "price": "₹300 – ₹550",
+      "price": "₹150 – ₹350",
       "cat": [
         "fun",
         "useful"
       ],
-      "desc": "Coffee + eye mask + 'Per my last email' notepad."
+      "desc": "Coffee sachets + eye mask + a \"Per my last email\" notepad."
     },
     {
       "name": "For the Next 6 Months",
       "emoji": "🍜",
-      "price": "₹200 – ₹400",
+      "price": "₹100 – ₹250",
       "cat": [
         "fun",
         "budget"
@@ -294,31 +276,31 @@ window.SANTA_CONFIG = {
     {
       "name": "Error 404: Motivation Not Found",
       "emoji": "🚫",
-      "price": "₹250 – ₹450",
+      "price": "₹100 – ₹300",
       "cat": [
         "fun",
         "tech"
       ],
-      "desc": "A t-shirt or mug that says it all. Very relatable."
+      "desc": "A printed card or badge that says it all. Very relatable."
     },
     {
       "name": "Works on My Machine Mug",
       "emoji": "🤷",
-      "price": "₹250 – ₹450",
+      "price": "₹200 – ₹350",
       "cat": [
         "fun",
         "tech"
       ],
-      "desc": "For every 'but it ran yesterday' moment in the lab."
+      "desc": "For every \"but it ran yesterday\" moment in the lab."
     },
     {
       "name": "Procrastination Kit",
       "emoji": "⏰",
-      "price": "₹200 – ₹400",
+      "price": "₹80 – ₹200",
       "cat": [
         "fun"
       ],
-      "desc": "A 'Tomorrow' calendar, a fidget toy and a snooze button. Do it later."
+      "desc": "A \"Tomorrow\" calendar page, a fidget toy and a snooze button."
     }
   ],
   "drawId": "1abeea2ce00a4d5b",
