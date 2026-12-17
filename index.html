@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secret Santa 2026 · PGCP-BDA · CDAC Mumbai</title>
+  <meta name="description" content="Secret Santa gift exchange for the PGCP-BDA August 2026 batch, CDAC Mumbai." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:wght@600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Ambient layers -->
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <div class="lights" id="lights" aria-hidden="true"></div>
+
+  <!-- Navigation -->
+  <header class="nav" id="nav">
+    <a href="#home" class="brand">
+      <span class="brand-icon">&lt;/&gt;</span>
+      <span>PGCP-BDA <em>Aug 2026</em></span>
+    </a>
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+    <nav class="nav-links" id="navLinks">
+      <a href="#home" class="active">Home</a>
+      <a href="#how">How It Works</a>
+      <a href="#reveal">Get Name</a>
+      <a href="#progress">Progress</a>
+      <a href="#gifts">Gift Ideas</a>
+      <a href="#guidelines">Guidelines</a>
+      <a href="#countdown">Countdown</a>
+    </nav>
+    <div class="nav-pill" title="Students in the batch">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M16 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3Zm0 2c-2.7 0-8 1.3-8 4v3h8v-3c0-1.1.4-2.1 1.2-3A11 11 0 0 0 8 13Zm8 0c-2.7 0-8 1.3-8 4v3h16v-3c0-2.7-5.3-4-8-4Z"/></svg>
+      <span><b data-total>—</b> Students</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. HERO -->
+    <section class="hero" id="home">
+      <div class="hero-scene" aria-hidden="true">
+        <div class="moon"></div>
+        <svg class="tree tree-left" viewBox="0 0 200 300"><use href="#tree-shape" /></svg>
+        <svg class="tree tree-left2" viewBox="0 0 200 300"><use href="#tree-shape" /></svg>
+        <svg class="tree tree-right" viewBox="0 0 200 300"><use href="#tree-shape" /></svg>
+        <svg class="tree tree-right2" viewBox="0 0 200 300"><use href="#tree-shape" /></svg>
+        <div class="hero-gift g1"><svg viewBox="0 0 120 120"><use href="#gift-shape" /></svg></div>
+        <div class="hero-gift g2"><svg viewBox="0 0 120 120"><use href="#gift-shape-gold" /></svg></div>
+        <div class="snow-ground"></div>
+      </div>
+
+      <div class="hero-content reveal-up">
+        <p class="eyebrow">CDAC Mumbai · Batch Gift Exchange</p>
+        <h1 class="script-title">
+          <span class="santa-hat" aria-hidden="true"></span>
+          Secret Santa
+        </h1>
+        <p class="hero-sub">PGCP-BDA <span class="dot">•</span> August 2026</p>
+        <p class="hero-tag">A secret gift exchange for our batch 🎁</p>
+        <div class="hero-meta">
+          <span><i class="chip-dot green"></i>Launched <span data-f="launch-short">17 Oct 2026</span></span>
+          <span><i class="chip-dot gold"></i>Celebration <span data-f="event-short">23 Dec 2026</span></span>
+          <span><i class="chip-dot red"></i>Budget <span data-f="budget">₹200–₹700</span></span>
+        </div>
+        <a href="#reveal" class="btn btn-primary btn-lg magnetic">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><use href="#ico-gift"/></svg>
+          Get Your Secret Santa Name
+          <span class="btn-arrow">→</span>
+        </a>
+      </div>
+      <a href="#how" class="scroll-cue" aria-label="Scroll to how it works"><span></span></a>
+    </section>
+
+    <!-- 2. HOW IT WORKS -->
+    <section class="section" id="how">
+      <div class="section-head reveal-up">
+        <h2>How It Works? <span class="emoji">🔒</span></h2>
+        <p class="sub">Simple <span class="dot">•</span> Secret <span class="dot">•</span> Automated</p>
+      </div>
+      <ol class="steps">
+        <li class="glass step reveal-up">
+          <div class="step-num">01</div>
+          <div class="step-icon"><svg viewBox="0 0 24 24"><use href="#ico-user"/></svg></div>
+          <h3>Find Yourself</h3>
+          <p>Pick your name from the batch list</p>
+        </li>
+        <li class="step-arrow" aria-hidden="true">→</li>
+        <li class="glass step reveal-up">
+          <div class="step-num">02</div>
+          <div class="step-icon"><svg viewBox="0 0 24 24"><use href="#ico-gift"/></svg></div>
+          <h3>Get a Name</h3>
+          <p>Open the box — one unique name, just for you</p>
+        </li>
+        <li class="step-arrow" aria-hidden="true">→</li>
+        <li class="glass step reveal-up">
+          <div class="step-num">03</div>
+          <div class="step-icon"><svg viewBox="0 0 24 24"><use href="#ico-bulb"/></svg></div>
+          <h3>Plan a Gift</h3>
+          <p>Pick something thoughtful (<span data-f="budget">₹200–₹700</span>)</p>
+        </li>
+        <li class="step-arrow" aria-hidden="true">→</li>
+        <li class="glass step reveal-up">
+          <div class="step-num">04</div>
+          <div class="step-icon"><svg viewBox="0 0 24 24"><use href="#ico-tree"/></svg></div>
+          <h3>Exchange</h3>
+          <p>Final reveal on <b data-f="event-ordinal">23rd Dec</b> 🎉</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- 3. REVEAL -->
+    <section class="section" id="reveal">
+      <div class="reveal-grid">
+        <div class="box-stage" id="boxStage">
+          <div class="stage-glow"></div>
+          <div class="particles" id="particles"></div>
+          <button class="giftbox" id="giftbox" aria-label="Open the gift box" disabled>
+            <span class="lid">
+              <span class="bow"><i></i><i></i></span>
+            </span>
+            <span class="box">
+              <span class="ribbon-v"></span>
+              <span class="qmark">?</span>
+            </span>
+          </button>
+          <div class="result" id="result" aria-live="polite">
+            <p class="result-label">Your Secret Santa recipient is</p>
+            <p class="result-name" id="resultName"></p>
+            <p class="result-note">🤫 Keep it secret until <span data-f="event-day">23 December</span>!</p>
+          </div>
+          <div class="stage-snow"></div>
+        </div>
+
+        <div class="glass reveal-panel reveal-up">
+          <h2 class="panel-title">
+            <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><use href="#ico-gift"/></svg>
+            Get Your Secret Santa Name
+          </h2>
+          <p class="panel-sub" id="panelSub">Choose your own name, confirm it's you, then open the box.</p>
+
+          <div class="flow" id="flow">
+            <label class="field">
+              <span class="field-label">1 · Who are you?</span>
+              <div class="combo" id="combo">
+                <input type="text" id="nameSearch" placeholder="Start typing your name…" autocomplete="off"
+                       role="combobox" aria-expanded="false" aria-controls="nameList" aria-autocomplete="list" />
+                <ul class="combo-list" id="nameList" role="listbox"></ul>
+              </div>
+              <span class="field-hint" id="nameHint">Names already revealed are locked.</span>
+            </label>
+
+            <label class="confirm" id="confirmRow">
+              <input type="checkbox" id="confirmMe" disabled />
+              <span class="check" aria-hidden="true"></span>
+              <span id="confirmText">2 · I confirm this is me</span>
+            </label>
+
+            <button class="btn btn-primary btn-block" id="revealBtn" disabled>
+              Get My Secret Santa Name 🎁
+            </button>
+          </div>
+
+          <div class="already" id="already" hidden>
+            <p class="already-title">✅ <span id="alreadyName"></span>, your name has been revealed.</p>
+            <p>For secrecy, it can't be shown again here. Keep it to yourself until <span data-f="event-day">23 December</span>!</p>
+            <button class="btn btn-ghost" id="anotherBtn">Done — hand over to next person</button>
+          </div>
+
+          <ul class="rules">
+            <li>You can reveal your name <b>only once</b>.</li>
+            <li>Names are randomly assigned and <b>cannot be changed</b>.</li>
+            <li>No one gets themselves, and everyone gets exactly one person.</li>
+            <li>Keep it a secret until the final reveal!</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. PROGRESS -->
+    <section class="section" id="progress">
+      <div class="section-head reveal-up">
+        <h2><svg viewBox="0 0 24 24" width="30" height="30" class="head-ico" aria-hidden="true"><use href="#ico-chart"/></svg> Batch Progress</h2>
+        <p class="sub">See how the Secret Santa allocation is going!</p>
+      </div>
+
+      <div class="progress-grid">
+        <div class="ring-wrap reveal-up">
+          <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+            <defs>
+              <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#34f5a6"/>
+                <stop offset="100%" stop-color="#10b981"/>
+              </linearGradient>
+            </defs>
+            <circle class="ring-track" cx="100" cy="100" r="86" />
+            <circle class="ring-bar" id="ringBar" cx="100" cy="100" r="86" />
+          </svg>
+          <div class="ring-label">
+            <span class="ring-num"><b id="ringRevealed">0</b> / <span data-total>—</span></span>
+            <span class="ring-cap">Names Revealed</span>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="glass stat stat-total reveal-up">
+            <span class="stat-ico">👥</span>
+            <b data-total>—</b><span>Total Students</span>
+          </div>
+          <div class="glass stat stat-green reveal-up">
+            <span class="stat-ico">🎁</span>
+            <b id="statRevealed">0</b><span>Names Revealed ✓</span>
+          </div>
+          <div class="glass stat stat-red reveal-up">
+            <span class="stat-ico">⏳</span>
+            <b id="statLeft">—</b><span>Students Remaining</span>
+          </div>
+          <div class="glass stat stat-gold reveal-up">
+            <span class="stat-ico">✨</span>
+            <b id="statPct">0%</b><span>Complete</span>
+          </div>
+
+          <div class="glass bar-card reveal-up">
+            <div class="bar-top">
+              <span id="barMsg">Let the gifting begin!</span>
+              <span id="barPct">0%</span>
+            </div>
+            <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <p class="notice reveal-up">
+        <span class="notice-ico">ℹ️</span>
+        <span><b>Heads-up:</b> this website has no server. The counter lives in <b>this browser's local storage</b>, so it only counts
+        names revealed on <b>this device</b>. If students reveal on their own phones, the count here won't include them.
+        For a true batch-wide count, run the reveal from one shared laptop. The name draw itself is identical on every device.</span>
+      </p>
+    </section>
+
+    <!-- 5. GIFT IDEAS -->
+    <section class="section" id="gifts">
+      <div class="section-head reveal-up">
+        <h2><svg viewBox="0 0 24 24" width="30" height="30" class="head-ico" aria-hidden="true"><use href="#ico-gift"/></svg> Gift Ideas</h2>
+        <p class="sub">Not sure what to gift? Here are some fun ideas — all within <span data-f="budget">₹200–₹700</span>.</p>
+      </div>
+      <div class="filters reveal-up" role="tablist" id="filters">
+        <button class="filter active" data-filter="all" role="tab" aria-selected="true">All</button>
+        <button class="filter" data-filter="budget" role="tab" aria-selected="false">Budget Friendly</button>
+        <button class="filter" data-filter="useful" role="tab" aria-selected="false">Useful</button>
+        <button class="filter" data-filter="tech" role="tab" aria-selected="false">Tech</button>
+        <button class="filter" data-filter="fun" role="tab" aria-selected="false">Fun / Sarcastic</button>
+        <button class="filter" data-filter="premium" role="tab" aria-selected="false">Premium</button>
+      </div>
+      <div class="gift-grid" id="giftGrid"></div>
+      <p class="gift-foot reveal-up">Prices are approximate, from typical online and local shops.</p>
+    </section>
+
+    <!-- 6. GUIDELINES -->
+    <section class="section" id="guidelines">
+      <div class="section-head reveal-up">
+        <h2><svg viewBox="0 0 24 24" width="30" height="30" class="head-ico" aria-hidden="true"><use href="#ico-doc"/></svg> Quick Guidelines</h2>
+        <p class="sub">Keep it fair, fun and a little mysterious! 🎅</p>
+      </div>
+      <div class="rules-grid">
+        <article class="glass rule reveal-up">
+          <div class="rule-ico">🙈</div>
+          <h3>Keep it Secret</h3>
+          <p>Don't reveal your assigned name to anyone.</p>
+        </article>
+        <article class="glass rule reveal-up">
+          <div class="rule-ico">₹</div>
+          <h3>Budget</h3>
+          <p>Keep your gift within <b data-f="budget">₹200–₹700</b>.</p>
+        </article>
+        <article class="glass rule reveal-up">
+          <div class="rule-ico">📅</div>
+          <h3>Exchange Day</h3>
+          <p>Bring your gift on <b class="gold" data-f="event-short">23 Dec 2026</b>.</p>
+        </article>
+        <article class="glass rule reveal-up">
+          <div class="rule-ico">🔒</div>
+          <h3>No Rerolls</h3>
+          <p>No changing, swapping or rerolling names.</p>
+        </article>
+        <article class="glass rule reveal-up">
+          <div class="rule-ico">🤝</div>
+          <h3>Be Inclusive</h3>
+          <p>Thoughtful, simple and fun gifts that suit everyone.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 7. COUNTDOWN -->
+    <section class="section" id="countdown">
+      <div class="glass countdown-card reveal-up">
+        <p class="eyebrow">The Big Reveal</p>
+        <h2>Countdown to <span class="gold" data-f="event-long">23 December 2026</span></h2>
+        <div class="timer" id="timer" aria-live="off">
+          <div class="unit"><span class="flip" id="cdDays">00</span><small>Days</small></div>
+          <span class="colon">:</span>
+          <div class="unit"><span class="flip" id="cdHours">00</span><small>Hours</small></div>
+          <span class="colon">:</span>
+          <div class="unit"><span class="flip" id="cdMins">00</span><small>Minutes</small></div>
+          <span class="colon">:</span>
+          <div class="unit"><span class="flip" id="cdSecs">00</span><small>Seconds</small></div>
+        </div>
+        <p class="countdown-done" id="countdownDone" hidden>🎄 It's Secret Santa Day! Bring your gifts! 🎁</p>
+        <p class="countdown-note">Batch Secret Santa Celebration · CDAC Mumbai</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Made with ❤️ for the <b>PGCP-BDA August 2026</b> batch · CDAC Mumbai</p>
+    <p class="muted">Ho ho ho! Merry Christmas & Happy New Year 2027 🎄</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <!-- SVG sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="tree-shape" viewBox="0 0 200 300">
+        <rect x="90" y="250" width="20" height="40" fill="#4a2c1a"/>
+        <polygon points="100,20 40,120 70,120 25,190 65,190 10,260 190,260 135,190 175,190 130,120 160,120" fill="#0d4a32"/>
+        <polygon points="100,20 40,120 70,120 25,190 65,190 10,260 100,260" fill="#0a3a28"/>
+        <path d="M45 115 Q100 135 155 115 M30 185 Q100 210 170 185 M20 255 Q100 280 180 255" stroke="#fff" stroke-opacity=".55" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <circle cx="80" cy="140" r="5" fill="#ff4d5e"/><circle cx="125" cy="160" r="5" fill="#ffd166"/>
+        <circle cx="60" cy="220" r="5" fill="#ffd166"/><circle cx="140" cy="225" r="5" fill="#ff4d5e"/>
+        <circle cx="100" cy="90" r="4" fill="#7df9ff"/>
+        <polygon points="100,2 106,16 121,16 109,25 113,40 100,31 87,40 91,25 79,16 94,16" fill="#ffd166"/>
+      </symbol>
+      <symbol id="gift-shape" viewBox="0 0 120 120">
+        <rect x="10" y="45" width="100" height="70" rx="6" fill="#c8102e"/>
+        <rect x="5" y="32" width="110" height="20" rx="5" fill="#e0233f"/>
+        <rect x="52" y="32" width="16" height="83" fill="#ffd166"/>
+        <path d="M60 32 C40 5 15 15 35 30 Z M60 32 C80 5 105 15 85 30 Z" fill="#ffd166"/>
+      </symbol>
+      <symbol id="gift-shape-gold" viewBox="0 0 120 120">
+        <rect x="10" y="45" width="100" height="70" rx="6" fill="#b8860b"/>
+        <rect x="5" y="32" width="110" height="20" rx="5" fill="#d4a017"/>
+        <rect x="52" y="32" width="16" height="83" fill="#c8102e"/>
+        <path d="M60 32 C40 5 15 15 35 30 Z M60 32 C80 5 105 15 85 30 Z" fill="#e0233f"/>
+      </symbol>
+      <symbol id="ico-gift" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7Zm0 0h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7Z"/></symbol>
+      <symbol id="ico-user" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/></symbol>
+      <symbol id="ico-bulb" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z"/></symbol>
+      <symbol id="ico-tree" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 2 6 10h3l-4 6h4l-3 4h12l-3-4h4l-4-6h3Zm0 18v2"/></symbol>
+      <symbol id="ico-chart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+      <symbol id="ico-doc" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Zm0 0v6h6M8 13h8M8 17h5"/></symbol>
+    </defs>
+  </svg>
+
+  <script src="config.js"></script>
+  <script src="core.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Admin · Secret Santa 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:wght@600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body class="admin">
+
+  <!-- LOGIN -->
+  <section class="login" id="login">
+    <form class="glass login-card" id="loginForm" autocomplete="off">
+      <div class="login-ico">🎅</div>
+      <h1>Santa's Workshop</h1>
+      <p class="muted">Admin panel. Enter the organiser passcode.</p>
+      <label class="a-field">
+        <span>Passcode</span>
+        <input type="password" id="passInput" required autofocus />
+      </label>
+      <p class="a-error" id="loginError" hidden>Wrong passcode. Try again.</p>
+      <button class="btn btn-primary btn-block" type="submit">Unlock</button>
+      <a class="a-link" href="index.html">← Back to the site</a>
+    </form>
+  </section>
+
+  <!-- APP -->
+  <div class="a-app" id="app" hidden>
+    <header class="a-top">
+      <a href="index.html" class="brand" target="_blank" rel="noopener">
+        <span class="brand-icon">&lt;/&gt;</span>
+        <span>Secret Santa <em>Admin</em></span>
+      </a>
+      <div class="a-top-actions">
+        <a class="btn btn-ghost btn-sm" href="index.html" target="_blank" rel="noopener">Open site ↗</a>
+        <button class="btn btn-ghost btn-sm" id="lockBtn">Lock</button>
+      </div>
+    </header>
+
+    <div class="a-status" id="status" role="status"></div>
+
+    <nav class="a-tabs" role="tablist" id="tabs">
+      <button role="tab" aria-selected="true" data-tab="draw">🎁 Who got whom</button>
+      <button role="tab" aria-selected="false" data-tab="students">👥 Students</button>
+      <button role="tab" aria-selected="false" data-tab="dates">📅 Dates & budget</button>
+      <button role="tab" aria-selected="false" data-tab="gifts">💡 Gift ideas</button>
+      <button role="tab" aria-selected="false" data-tab="settings">⚙️ Settings</button>
+    </nav>
+
+    <main class="a-main">
+      <!-- DRAW -->
+      <section class="a-panel" data-panel="draw">
+        <div class="a-panel-head">
+          <div>
+            <h2>Who got whom</h2>
+            <p class="muted" id="drawSummary"></p>
+          </div>
+          <div class="a-row">
+            <label class="a-switch">
+              <input type="checkbox" id="showNames" />
+              <span class="a-switch-ui"></span>
+              Show names
+            </label>
+            <button class="btn btn-ghost btn-sm" id="csvBtn">Download CSV</button>
+          </div>
+        </div>
+        <div class="a-checks" id="drawChecks"></div>
+        <input class="a-input a-search" type="search" id="drawSearch" placeholder="Search a student…" />
+        <div class="a-table-wrap">
+          <table class="a-table" id="drawTable">
+            <thead>
+              <tr><th>#</th><th>Giver (Secret Santa)</th><th></th><th>Gives a gift to</th><th>Revealed here?</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="a-hint">"Revealed here?" only knows about reveals made in <b>this browser</b>. The draw itself is the same on every device.</p>
+      </section>
+
+      <!-- STUDENTS -->
+      <section class="a-panel" data-panel="students" hidden>
+        <div class="a-panel-head">
+          <div>
+            <h2>Student names</h2>
+            <p class="muted">Paste names separated by commas (new lines work too). Duplicates are removed automatically.</p>
+          </div>
+        </div>
+        <textarea class="a-input a-textarea" id="namesInput" rows="10" spellcheck="false"
+                  placeholder="Aayush Chaudhary, Abhay Lahane, Ankita Hiwale, …"></textarea>
+        <div class="a-row a-between">
+          <p class="a-count" id="namesCount"></p>
+          <div class="a-row">
+            <button class="btn btn-ghost btn-sm" id="namesSort">Sort A–Z</button>
+            <button class="btn btn-ghost btn-sm" id="namesReset">Undo edits</button>
+            <button class="btn btn-primary btn-sm" id="namesSave">Save names</button>
+          </div>
+        </div>
+        <p class="a-warn" id="namesWarn" hidden></p>
+        <div class="a-chips" id="namesPreview"></div>
+        <p class="a-hint">Saving a different list makes a <b>new draw</b>, so everyone's recipient changes and reveals start from zero. Finalise the list before students start revealing.</p>
+      </section>
+
+      <!-- DATES -->
+      <section class="a-panel" data-panel="dates" hidden>
+        <div class="a-panel-head">
+          <div>
+            <h2>Dates & budget</h2>
+            <p class="muted">Shown across the site and used by the countdown. Times are India time (IST).</p>
+          </div>
+        </div>
+        <form class="a-form" id="datesForm">
+          <label class="a-field">
+            <span>Launch date</span>
+            <input class="a-input" type="date" id="launchDate" required />
+          </label>
+          <label class="a-field">
+            <span>Celebration date</span>
+            <input class="a-input" type="date" id="eventDay" required />
+          </label>
+          <label class="a-field">
+            <span>Celebration time <small>(countdown ends here)</small></span>
+            <input class="a-input" type="time" id="eventTime" required />
+          </label>
+          <label class="a-field">
+            <span>Budget from (₹)</span>
+            <input class="a-input" type="number" id="budgetMin" min="0" step="50" required />
+          </label>
+          <label class="a-field">
+            <span>Budget up to (₹)</span>
+            <input class="a-input" type="number" id="budgetMax" min="0" step="50" required />
+          </label>
+          <div class="a-form-foot">
+            <p class="a-preview" id="datesPreview"></p>
+            <button class="btn btn-primary btn-sm" type="submit">Save dates & budget</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- GIFTS -->
+      <section class="a-panel" data-panel="gifts" hidden>
+        <div class="a-panel-head">
+          <div>
+            <h2>Gift ideas</h2>
+            <p class="muted">Edit, add or remove ideas. Tick the categories each idea should appear under.</p>
+          </div>
+          <div class="a-row">
+            <button class="btn btn-ghost btn-sm" id="giftAdd">+ Add gift</button>
+            <button class="btn btn-primary btn-sm" id="giftSave">Save gift ideas</button>
+          </div>
+        </div>
+        <div class="a-gifts" id="giftList"></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="a-panel" data-panel="settings" hidden>
+        <div class="a-panel-head"><div><h2>Settings</h2></div></div>
+        <div class="a-cards">
+          <form class="glass a-card" id="passForm">
+            <h3>Change passcode</h3>
+            <label class="a-field"><span>New passcode</span><input class="a-input" type="password" id="newPass" minlength="4" required /></label>
+            <label class="a-field"><span>Repeat it</span><input class="a-input" type="password" id="newPass2" minlength="4" required /></label>
+            <button class="btn btn-ghost btn-sm" type="submit">Save passcode</button>
+          </form>
+          <div class="glass a-card">
+            <h3>Reshuffle the draw</h3>
+            <p class="muted">Makes a completely new random draw. Everyone's recipient changes. Only do this before anyone has revealed.</p>
+            <button class="btn btn-danger btn-sm" id="reshuffleBtn">Reshuffle</button>
+          </div>
+          <div class="glass a-card">
+            <h3>Reset reveals in this browser</h3>
+            <p class="muted">Unlocks every name and sets the progress counter back to 0 on this browser. The draw stays the same.</p>
+            <button class="btn btn-danger btn-sm" id="resetRevealsBtn">Reset reveals</button>
+          </div>
+          <div class="glass a-card">
+            <h3>Discard unpublished changes</h3>
+            <p class="muted">Throws away changes saved in this browser and goes back to what's in config.js.</p>
+            <button class="btn btn-danger btn-sm" id="discardBtn">Discard changes</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="config.js"></script>
+  <script src="core.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

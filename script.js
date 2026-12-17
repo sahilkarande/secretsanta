@@ -1,0 +1,496 @@
+/* =========================================================
+   Secret Santa 2026 · PGCP-BDA · CDAC Mumbai
+   Plain JavaScript, no dependencies. Open index.html directly.
+   ========================================================= */
+(() => {
+  "use strict";
+
+  /* ---------------------------------------------------------
+     1. SETTINGS + DRAW (from config.js via core.js)
+     Names, dates, budget and gift ideas are edited on admin.html.
+     --------------------------------------------------------- */
+  const Core = window.SantaCore;
+  const CFG = Core.getConfig();
+  const STUDENTS = CFG.students;
+  const GIFTS = CFG.gifts || [];
+  const TOTAL = STUDENTS.length;
+  const EVENT_DATE = Core.eventInstant(CFG);
+  const STORAGE = Core.KEYS;
+  const store = Core.store;
+  const ASSIGNMENT = Core.getAssignment(CFG);
+  let revealed = Core.getRevealed(CFG);
+
+  function markRevealed(id) {
+    revealed.add(id);
+    Core.setRevealed(CFG, revealed);
+  }
+
+  function applyText() {
+    const f = Core.formats(CFG);
+    document.querySelectorAll("[data-f]").forEach((el) => {
+      if (f[el.dataset.f]) el.textContent = f[el.dataset.f];
+    });
+  }
+
+  /* ---------------------------------------------------------
+     4. SMALL UTILITIES
+     --------------------------------------------------------- */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const wait = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? 0 : ms));
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 3000);
+  }
+
+  /* ---------------------------------------------------------
+     5. AMBIENT: snow + lights
+     --------------------------------------------------------- */
+  function initSnow() {
+    const canvas = $("#snow");
+    const ctx = canvas.getContext("2d");
+    let w, h, flakes = [];
+    const resize = () => {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+      const count = Math.min(160, Math.floor((w * h) / 9000));
+      flakes = Array.from({ length: count }, () => ({
+        x: Math.random() * w, y: Math.random() * h,
+        r: Math.random() * 2.4 + 0.6, s: Math.random() * 0.8 + 0.3,
+        d: Math.random() * Math.PI * 2, o: Math.random() * 0.6 + 0.3,
+      }));
+    };
+    resize();
+    window.addEventListener("resize", resize);
+    if (reduceMotion) return;
+    const draw = () => {
+      ctx.clearRect(0, 0, w, h);
+      for (const f of flakes) {
+        f.y += f.s; f.d += 0.01; f.x += Math.sin(f.d) * 0.4;
+        if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,255,255,${f.o})`;
+        ctx.fill();
+      }
+      requestAnimationFrame(draw);
+    };
+    draw();
+  }
+
+  function initLights() {
+    const wrap = $("#lights");
+    const colors = ["#ff4d5e", "#ffcf5c", "#22e39a", "#7df9ff", "#ff9f43"];
+    const count = Math.max(12, Math.floor(window.innerWidth / 55));
+    wrap.innerHTML = Array.from({ length: count }, (_, i) => {
+      const c = colors[i % colors.length];
+      const sag = Math.sin((i / (count - 1)) * Math.PI) * 10;
+      return `<span class="bulb" style="--c:${c};--d:${(1.2 + Math.random() * 1.6).toFixed(2)}s;--delay:${(Math.random() * 2).toFixed(2)}s;margin-top:${18 + sag}px"></span>`;
+    }).join("");
+  }
+
+  /* ---------------------------------------------------------
+     6. NAV
+     --------------------------------------------------------- */
+  function initNav() {
+    const nav = $("#nav");
+    const toggle = $("#navToggle");
+    const links = $("#navLinks");
+    const onScroll = () => nav.classList.toggle("scrolled", window.scrollY > 30);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+
+    toggle.addEventListener("click", () => {
+      const open = links.classList.toggle("open");
+      toggle.setAttribute("aria-expanded", String(open));
+    });
+    links.addEventListener("click", (e) => {
+      if (e.target.closest("a")) { links.classList.remove("open"); toggle.setAttribute("aria-expanded", "false"); }
+    });
+
+    const anchors = $$("a", links);
+    const spy = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (en.isIntersecting) anchors.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#${en.target.id}`));
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    $$("main > section").forEach((s) => spy.observe(s));
+  }
+
+  function initScrollReveal() {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
+    }, { threshold: 0.12 });
+    $$(".reveal-up").forEach((el, i) => {
+      el.style.transitionDelay = `${(i % 5) * 70}ms`;
+      io.observe(el);
+    });
+  }
+
+  /* ---------------------------------------------------------
+     7. PROGRESS DASHBOARD
+     --------------------------------------------------------- */
+  function animateNumber(el, to, suffix = "") {
+    const from = parseInt(el.textContent, 10) || 0;
+    if (reduceMotion || from === to) { el.textContent = to + suffix; return; }
+    const start = performance.now(), dur = 1200;
+    const step = (now) => {
+      const p = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(from + (to - from) * eased) + suffix;
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function renderProgress() {
+    const done = revealed.size;
+    const left = TOTAL - done;
+    const pct = Math.round((done / TOTAL) * 100);
+    $$("[data-total]").forEach((el) => (el.textContent = TOTAL));
+    animateNumber($("#ringRevealed"), done);
+    animateNumber($("#statRevealed"), done);
+    animateNumber($("#statLeft"), left);
+    animateNumber($("#statPct"), pct, "%");
+    $("#barPct").textContent = `${pct}%`;
+
+    const C = 2 * Math.PI * 86;
+    $("#ringBar").style.strokeDashoffset = String(C * (1 - done / TOTAL));
+    $("#barFill").style.width = `${pct}%`;
+
+    let msg = "Let the gifting begin! 🎄";
+    if (done === TOTAL) msg = "Everyone has their name! 🎉";
+    else if (left <= 5) msg = `Almost there! Only ${left} left ✨`;
+    else if (pct >= 50) msg = "Over halfway there! 🎅";
+    else if (done > 0) msg = "The elves are busy… 🧝";
+    $("#barMsg").textContent = msg;
+  }
+
+  function initProgress() {
+    const ringObs = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) { renderProgress(); ringObs.disconnect(); }
+    }, { threshold: 0.3 });
+    ringObs.observe($("#progress"));
+    $$("[data-total]").forEach((el) => (el.textContent = TOTAL));
+    $("#statLeft").textContent = TOTAL - revealed.size;
+
+    // keep other open tabs of this browser in sync
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE.revealed) {
+        revealed = Core.getRevealed(CFG);
+        renderProgress();
+        refreshList();
+      }
+    });
+  }
+
+  /* ---------------------------------------------------------
+     8. REVEAL FLOW
+     --------------------------------------------------------- */
+  const state = { selected: null, busy: false, active: -1 };
+  let refreshList = () => {};
+
+  function initReveal() {
+    const input = $("#nameSearch");
+    const list = $("#nameList");
+    const confirm = $("#confirmMe");
+    const confirmText = $("#confirmText");
+    const btn = $("#revealBtn");
+    const box = $("#giftbox");
+    const flow = $("#flow");
+    const already = $("#already");
+
+    const sorted = STUDENTS.map((name, id) => ({ name, id })).sort((a, b) => a.name.localeCompare(b.name));
+
+    function render(query = "") {
+      const q = query.trim().toLowerCase();
+      const items = sorted.filter((s) => s.name.toLowerCase().includes(q));
+      state.active = -1;
+      if (!items.length) {
+        list.innerHTML = `<li class="empty">No matching name. Check the spelling.</li>`;
+        return;
+      }
+      list.innerHTML = items.map((s) => {
+        const locked = revealed.has(s.id);
+        let label = esc(s.name);
+        if (q) {
+          const i = s.name.toLowerCase().indexOf(q);
+          label = esc(s.name.slice(0, i)) + "<mark>" + esc(s.name.slice(i, i + q.length)) + "</mark>" + esc(s.name.slice(i + q.length));
+        }
+        return `<li role="option" data-id="${s.id}" class="${locked ? "locked" : ""}" aria-disabled="${locked}" aria-selected="false">
+                  <span>${label}</span>${locked ? "<small>🔒 revealed</small>" : ""}</li>`;
+      }).join("");
+    }
+    refreshList = () => render(input.value);
+
+    const openList = () => { render(input.value); list.classList.add("open"); input.setAttribute("aria-expanded", "true"); };
+    const closeList = () => { list.classList.remove("open"); input.setAttribute("aria-expanded", "false"); };
+
+    function select(id) {
+      if (revealed.has(id)) { toast("🔒 That name has already been revealed."); return; }
+      state.selected = id;
+      input.value = STUDENTS[id];
+      closeList();
+      confirm.disabled = false;
+      confirm.checked = false;
+      confirmText.textContent = `2 · I confirm I am ${STUDENTS[id]}`;
+      updateButton();
+      confirm.focus();
+    }
+
+    function clearSelection() {
+      state.selected = null;
+      confirm.checked = false;
+      confirm.disabled = true;
+      confirmText.textContent = "2 · I confirm this is me";
+      updateButton();
+    }
+
+    function updateButton() {
+      const ready = state.selected !== null && confirm.checked && !state.busy;
+      btn.disabled = !ready;
+      box.disabled = !ready;
+      box.classList.toggle("ready", ready);
+    }
+
+    input.addEventListener("focus", openList);
+    input.addEventListener("input", () => {
+      if (state.selected !== null && input.value !== STUDENTS[state.selected]) clearSelection();
+      openList();
+    });
+    input.addEventListener("keydown", (e) => {
+      const opts = $$("li[data-id]:not(.locked)", list);
+      if (!opts.length) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!list.classList.contains("open")) openList();
+        state.active = (state.active + (e.key === "ArrowDown" ? 1 : -1) + opts.length) % opts.length;
+        opts.forEach((o, i) => o.setAttribute("aria-selected", String(i === state.active)));
+        opts[state.active].scrollIntoView({ block: "nearest" });
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        const pick = opts[state.active] || (opts.length === 1 ? opts[0] : null);
+        if (pick) select(Number(pick.dataset.id));
+      } else if (e.key === "Escape") {
+        closeList();
+      }
+    });
+    list.addEventListener("mousedown", (e) => {
+      const li = e.target.closest("li[data-id]");
+      if (!li) return;
+      e.preventDefault();
+      select(Number(li.dataset.id));
+    });
+    document.addEventListener("click", (e) => { if (!e.target.closest("#combo")) closeList(); });
+
+    confirm.addEventListener("change", updateButton);
+    btn.addEventListener("click", () => runReveal());
+    box.addEventListener("click", () => runReveal());
+
+    $("#anotherBtn").addEventListener("click", resetStage);
+
+    async function runReveal() {
+      const id = state.selected;
+      if (id === null || !confirm.checked || state.busy) return;
+      if (revealed.has(id)) { toast("🔒 This name has already been revealed."); clearSelection(); return; }
+
+      state.busy = true;
+      updateButton();
+      flow.style.pointerEvents = "none";
+      // lock FIRST so a refresh mid-animation can't reveal again
+      markRevealed(id);
+
+      $("#boxStage").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+      box.classList.remove("ready");
+      box.classList.add("shaking");
+      $("#panelSub").textContent = "The elves are checking the list… twice 🎅";
+      await wait(2200);
+
+      box.classList.remove("shaking");
+      box.classList.add("open");
+      burst();
+      const recipient = STUDENTS[ASSIGNMENT[id]];
+      $("#resultName").textContent = recipient;
+      $("#result").classList.add("show");
+      $("#panelSub").textContent = "🎉 Ho ho ho! Your recipient has been revealed.";
+
+      flow.hidden = true;
+      flow.style.pointerEvents = "";
+      $("#alreadyName").textContent = STUDENTS[id].split(" ")[0];
+      already.hidden = false;
+      renderProgress();
+      render("");
+    }
+
+    function resetStage() {
+      state.busy = false;
+      state.selected = null;
+      input.value = "";
+      clearSelection();
+      $("#result").classList.remove("show");
+      $("#resultName").textContent = "";
+      box.classList.remove("open", "shaking", "ready");
+      // restart lid/box animations cleanly
+      void box.offsetWidth;
+      already.hidden = true;
+      flow.hidden = false;
+      $("#panelSub").textContent = "Choose your own name, confirm it's you, then open the box.";
+      input.focus();
+    }
+
+    render("");
+  }
+
+  function initAmbientParticles() {
+    const wrap = $("#particles");
+    const colors = ["#ffcf5c", "#ff4d5e", "#22e39a", "#ffffff"];
+    wrap.innerHTML = Array.from({ length: 26 }, () => {
+      const x = (Math.random() - 0.5) * 360;
+      const y = (Math.random() - 0.3) * 260;
+      return `<span class="particle" style="--x:${x.toFixed(0)}px;--y:${y.toFixed(0)}px;--s:${(Math.random() * 4 + 2).toFixed(1)}px;--c:${colors[Math.floor(Math.random() * colors.length)]};--t:${(Math.random() * 3 + 3).toFixed(2)}s;--delay:-${(Math.random() * 5).toFixed(2)}s"></span>`;
+    }).join("");
+  }
+
+  function burst() {
+    const stage = $("#boxStage");
+    const colors = ["#ffcf5c", "#ff4d5e", "#22e39a", "#7df9ff", "#ffffff"];
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < 90; i++) {
+      const p = document.createElement("span");
+      p.className = "burst";
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 120 + Math.random() * 260;
+      p.style.cssText = `--x:${Math.cos(angle) * dist}px;--y:${Math.sin(angle) * dist - 60}px;--s:${4 + Math.random() * 8}px;--c:${colors[i % colors.length]};--rot:${Math.random() * 720}deg;--r:${Math.random() > 0.5 ? "50%" : "2px"};animation-delay:${Math.random() * 0.15}s`;
+      frag.appendChild(p);
+    }
+    stage.appendChild(frag);
+    setTimeout(() => $$(".burst", stage).forEach((b) => b.remove()), 1800);
+  }
+
+  /* ---------------------------------------------------------
+     9. GIFT IDEAS
+     --------------------------------------------------------- */
+  function initGifts() {
+    const grid = $("#giftGrid");
+    const likes = new Set(store.get(STORAGE.likes, []));
+    const primaryTag = (g) => {
+      if (!g.cat || !g.cat.length) return "";
+      const order = ["fun", "premium", "tech", "useful", "budget"];
+      const c = order.find((o) => g.cat.includes(o));
+      const label = { fun: "Fun", premium: "Premium", tech: "Tech", useful: "Useful", budget: "Budget" }[c];
+      return `<span class="tag ${c}">${label}</span>`;
+    };
+    grid.innerHTML = GIFTS.map((g, i) => `
+      <article class="glass gift" data-cat="${esc((g.cat || []).join(" "))}">
+        <button class="heart ${likes.has(i) ? "on" : ""}" data-like="${i}" aria-pressed="${likes.has(i)}" aria-label="Save ${esc(g.name)}">
+          <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.5 1.2 5.3 3.2 1.8-2 3.2-3.2 5.3-3.2 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21Z"/></svg>
+        </button>
+        <div class="gift-emoji" aria-hidden="true">${esc(g.emoji || "🎁")}</div>
+        <h3>${esc(g.name)}</h3>
+        <p>${esc(g.desc || "")}</p>
+        <div class="gift-foot-row"><span class="price">${esc(g.price || "")}</span>${primaryTag(g)}</div>
+      </article>`).join("");
+
+    $("#filters").addEventListener("click", (e) => {
+      const btn = e.target.closest(".filter");
+      if (!btn) return;
+      $$(".filter").forEach((b) => { b.classList.toggle("active", b === btn); b.setAttribute("aria-selected", String(b === btn)); });
+      const f = btn.dataset.filter;
+      $$(".gift", grid).forEach((card, i) => {
+        const show = f === "all" || card.dataset.cat.split(" ").includes(f);
+        card.classList.toggle("hide", !show);
+        card.classList.remove("pop");
+        if (show) { void card.offsetWidth; card.style.animationDelay = `${(i % 8) * 40}ms`; card.classList.add("pop"); }
+      });
+    });
+
+    grid.addEventListener("click", (e) => {
+      const h = e.target.closest(".heart");
+      if (!h) return;
+      const i = Number(h.dataset.like);
+      const on = !likes.has(i);
+      on ? likes.add(i) : likes.delete(i);
+      h.classList.toggle("on", on);
+      h.setAttribute("aria-pressed", String(on));
+      store.set(STORAGE.likes, [...likes]);
+      toast(on ? `❤️ Saved "${GIFTS[i].name}" to your ideas` : "Removed from your ideas");
+    });
+
+    // spotlight follows cursor
+    grid.addEventListener("pointermove", (e) => {
+      const card = e.target.closest(".gift");
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      card.style.setProperty("--my", `${e.clientY - r.top}px`);
+    });
+  }
+
+  /* ---------------------------------------------------------
+     10. COUNTDOWN
+     --------------------------------------------------------- */
+  function initCountdown() {
+    const els = { d: $("#cdDays"), h: $("#cdHours"), m: $("#cdMins"), s: $("#cdSecs") };
+    const set = (el, v) => {
+      const txt = String(v).padStart(2, "0");
+      if (el.textContent !== txt) {
+        el.textContent = txt;
+        el.classList.remove("tick"); void el.offsetWidth; el.classList.add("tick");
+      }
+    };
+    let timer;
+    const tick = () => {
+      const diff = EVENT_DATE - Date.now();
+      if (diff <= 0) {
+        Object.values(els).forEach((el) => (el.textContent = "00"));
+        $("#countdownDone").hidden = false;
+        clearInterval(timer);
+        return;
+      }
+      set(els.d, Math.floor(diff / 86400000));
+      set(els.h, Math.floor((diff / 3600000) % 24));
+      set(els.m, Math.floor((diff / 60000) % 60));
+      set(els.s, Math.floor((diff / 1000) % 60));
+    };
+    tick();
+    timer = setInterval(tick, 1000);
+  }
+
+  /* ---------------------------------------------------------
+     11. MICRO-INTERACTIONS
+     --------------------------------------------------------- */
+  function initMagnetic() {
+    if (reduceMotion || window.matchMedia("(hover: none)").matches) return;
+    $$(".magnetic").forEach((el) => {
+      el.addEventListener("pointermove", (e) => {
+        const r = el.getBoundingClientRect();
+        el.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.15}px, ${(e.clientY - r.top - r.height / 2) * 0.25}px)`;
+      });
+      el.addEventListener("pointerleave", () => (el.style.transform = ""));
+    });
+  }
+
+  /* ---------------------------------------------------------
+     BOOT
+     --------------------------------------------------------- */
+  document.addEventListener("DOMContentLoaded", () => {
+    applyText();
+    initSnow();
+    initLights();
+    initNav();
+    initScrollReveal();
+    initProgress();
+    initAmbientParticles();
+    initReveal();
+    initGifts();
+    initCountdown();
+    initMagnetic();
+  });
+})();
