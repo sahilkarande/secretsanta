@@ -67,6 +67,29 @@
   function saveDraft(cfg) { return store.set(KEYS.draft, { ...cfg, version: 2, savedAt: new Date().toISOString() }); }
   function clearDraft() { store.remove(KEYS.draft); }
 
+  /* ---------- Google Sheet server ----------
+     When config.apiUrl is set, the draw lives in the organiser's private
+     Google Sheet. The site asks it for status and for one reveal at a time. */
+  const serverMode = (cfg) => !!cfg.apiUrl;
+
+  async function apiStatus(cfg) {
+    const res = await fetch(`${cfg.apiUrl}?action=status&t=${Date.now()}`);
+    const data = await res.json();
+    if (!data.ok) throw new Error("status failed");
+    return data;
+  }
+
+  /** -> { ok, recipient } or { ok:false, reason: wrong|locked|already|nodob|unknown|nodraw|error, triesLeft } */
+  async function apiReveal(cfg, name, dob) {
+    try {
+      // text/plain keeps this a "simple" request (no CORS preflight), which Apps Script needs
+      const res = await fetch(cfg.apiUrl, { method: "POST", body: JSON.stringify({ action: "reveal", name, dob }) });
+      return await res.json();
+    } catch {
+      return { ok: false, reason: "network" };
+    }
+  }
+
   /** Draw is set up and locked for every student. */
   const isReady = (cfg) => !!(cfg.drawId && Array.isArray(cfg.sealed) && cfg.sealed.length === cfg.students.length && cfg.admin);
 
@@ -77,6 +100,7 @@
       launchDate: cfg.launchDate, eventDate: cfg.eventDate,
       budgetMin: cfg.budgetMin, budgetMax: cfg.budgetMax,
       students: cfg.students, gifts: cfg.gifts || [],
+      apiUrl: cfg.apiUrl || null,
       drawId: cfg.drawId || null, sealed: cfg.sealed || null, admin: cfg.admin || null,
     };
   }
@@ -288,6 +312,7 @@
   window.SantaCore = {
     KEYS, CATEGORIES, store,
     FILE_CONFIG, getConfig, saveDraft, clearDraft, hasDraft, sameAsFile, toConfigFile, isReady,
+    serverMode, apiStatus, apiReveal,
     cryptoAvailable, randomCode, normalizeCode, normalizeDob, usesDob, newDraw, isValidAssignment,
     openRecipient, openAdmin, lockDraw,
     getRevealed, setRevealed, clearRevealed,

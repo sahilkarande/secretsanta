@@ -90,7 +90,16 @@
     renderAll();
   }
 
-  if (!Core.cryptoAvailable()) {
+  const SERVER = Core.serverMode(cfg);
+  if (SERVER) {
+    // Draw, birthdates and reveals live in the organiser's Google Sheet. Only public settings here.
+    ["draw", "dobs", "students", "settings"].forEach((tab) => { $(`#tabs [data-tab=${tab}]`).hidden = true; });
+    $$(".a-panel").forEach((p) => (p.hidden = p.dataset.panel !== "dates"));
+    $("#tabs [data-tab=dates]").setAttribute("aria-selected", "true");
+    $("#tabs [data-tab=draw]").setAttribute("aria-selected", "false");
+    $("#lockBtn").hidden = true;
+    queueMicrotask(showApp);
+  } else if (!Core.cryptoAvailable()) {
     $("#loginForm").innerHTML = `<div class="login-ico">⚠️</div><h1>Can't open here</h1>
       <p class="muted">This browser blocks the encryption the admin page needs. Open the site over https, e.g. the GitHub Pages link.</p>`;
   } else if (!Core.isReady(cfg)) {
@@ -142,15 +151,16 @@
   /* ---------- status banner ---------- */
   function renderStatus() {
     const el = $("#status");
+    const sheetNote = SERVER ? `<p>🎅 <b>The draw, birthdates and who got whom are in your Google Sheet</b> (tab "Students", column C). Fix a locked student there: set "Wrong tries" to 0 or clear "Revealed at".</p>` : "";
     if (Core.sameAsFile(cfg)) {
       el.className = "a-status ok";
-      el.innerHTML = `<p>✅ <b>Published.</b> These settings match <code>config.js</code>. Every device uses the same draw and codes.</p>`;
+      el.innerHTML = `${sheetNote}<p>✅ <b>Published.</b> Dates, budget and gift ideas match <code>config.js</code>.</p>`;
       return;
     }
     const f = Core.FILE_CONFIG;
     const drawChanged = !f || f.drawId !== cfg.drawId;
     el.className = "a-status draft";
-    el.innerHTML = `<p>✏️ <b>Unpublished changes</b> are saved in this browser only${drawChanged ? ", including a <b>new draw</b>" : ""}.
+    el.innerHTML = `${sheetNote}<p>✏️ <b>Unpublished changes</b> are saved in this browser only${drawChanged ? ", including a <b>new draw</b>" : ""}.
       Download <code>config.js</code>, replace the file in your GitHub repo and push. The file is safe to publish: the draw and codes inside are locked.</p>
       <button class="btn btn-primary btn-sm" id="publishBtn">Download config.js</button>`;
     $("#publishBtn").addEventListener("click", () => {
@@ -400,6 +410,7 @@
 
   /* ---------- boot ---------- */
   function renderAll() {
+    if (SERVER) { renderStatus(); fillDates(); fillGifts(); return; }
     if (!secrets) return;
     renderStatus();
     renderDraw();

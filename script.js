@@ -11,19 +11,50 @@
      --------------------------------------------------------- */
   const Core = window.SantaCore;
   const CFG = Core.getConfig();
-  const STUDENTS = CFG.students;
+  const STUDENTS = [...CFG.students];   // replaced by the server's list in server mode
   const GIFTS = CFG.gifts || [];
-  const TOTAL = STUDENTS.length;
+  let TOTAL = STUDENTS.length;
   const EVENT_DATE = Core.eventInstant(CFG);
   const STORAGE = Core.KEYS;
   const store = Core.store;
-  const READY = Core.isReady(CFG) && Core.cryptoAvailable();
-  let revealed = Core.getRevealed(CFG);
+  const SERVER = Core.serverMode(CFG);
+  let READY = SERVER ? false : Core.isReady(CFG) && Core.cryptoAvailable(); // server: true after first status
+  let revealed = SERVER ? new Set() : Core.getRevealed(CFG);
+  let noDob = new Set();                // server mode: students without a birthdate
 
   function markRevealed(id) {
     revealed.add(id);
-    Core.setRevealed(CFG, revealed);
+    if (!SERVER) Core.setRevealed(CFG, revealed);
   }
+
+  /** Server mode: pull names, who has revealed, and who has a birthdate. */
+  let serverOk = null;
+  async function syncServer() {
+    try {
+      const s = await Core.apiStatus(CFG);
+      if (!state.busy && state.selected === null) {
+        STUDENTS.length = 0;
+        s.students.forEach((x) => STUDENTS.push(x.name));
+        TOTAL = STUDENTS.length;
+      }
+      revealed = new Set(); noDob = new Set();
+      s.students.forEach((x) => {
+        const id = STUDENTS.indexOf(x.name);
+        if (id < 0) return;
+        if (x.revealed) revealed.add(id);
+        if (!x.hasDob) noDob.add(id);
+      });
+      const first = serverOk !== true;
+      serverOk = true;
+      READY = true;
+      if (first) onServerChange();
+      renderProgress();
+      refreshList();
+    } catch {
+      if (serverOk !== false) { serverOk = false; READY = false; onServerChange(); }
+    }
+  }
+  let onServerChange = () => {};
 
   function applyText() {
     const f = Core.formats(CFG);
@@ -181,6 +212,14 @@
     $$("[data-total]").forEach((el) => (el.textContent = TOTAL));
     $("#statLeft").textContent = TOTAL - revealed.size;
 
+    if (SERVER) {
+      $("#progressNoticeText").innerHTML = "<b>Live:</b> this counter comes straight from the organiser's records, so it counts every student on every device. It refreshes every minute.";
+      syncServer();
+      setInterval(syncServer, 60000);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) syncServer(); });
+      return;
+    }
+
     // keep other open tabs of this browser in sync
     window.addEventListener("storage", (e) => {
       if (e.key === STORAGE.revealed) {
@@ -210,9 +249,8 @@
     const flow = $("#flow");
     const already = $("#already");
 
-    const sorted = STUDENTS.map((name, id) => ({ name, id })).sort((a, b) => a.name.localeCompare(b.name));
-
     function render(query = "") {
+      const sorted = STUDENTS.map((name, id) => ({ name, id })).sort((a, b) => a.name.localeCompare(b.name));
       const q = query.trim().toLowerCase();
       const items = sorted.filter((s) => s.name.toLowerCase().includes(q));
       state.active = -1;
@@ -242,7 +280,7 @@
       input.value = STUDENTS[id];
       closeList();
       code.value = "";
-      if (!Core.usesDob(CFG, id)) {
+      if (SERVER ? noDob.has(id) : !Core.usesDob(CFG, id)) {
         code.disabled = true;
         setHint(`🎅 ${STUDENTS[id].split(" ")[0]}, your birthdate isn't set up. Ask the organiser for your Secret Santa name.`, true);
         code.classList.remove("bad");
@@ -329,7 +367,31 @@
       updateButton();
       const btnText = btn.textContent;
       btn.textContent = "Checking…";
-      const recipient = await Core.openRecipient(CFG, id, code.value);
+      let recipient = null;
+      if (SERVER) {
+        const r = await Core.apiReveal(CFG, STUDENTS[id], Core.normalizeDob(code.value));
+        if (r.ok) recipient = r.recipient;
+        else {
+          btn.textContent = btnText;
+          state.busy = false;
+          const first = STUDENTS[id].split(" ")[0];
+          const msg = {
+            wrong: `That birthdate doesn't match ${STUDENTS[id]}. ${r.triesLeft} ${r.triesLeft === 1 ? "try" : "tries"} left.`,
+            locked: `Too many wrong tries, so ${first}'s name is locked. Ask the organiser.`,
+            already: `${first}'s name has already been revealed. Forgot it? Ask the organiser.`,
+            nodob: `${first}, your birthdate isn't set up. Ask the organiser for your Secret Santa name.`,
+            nodraw: "The draw isn't ready yet. Check back soon!",
+            network: "Couldn't reach the Secret Santa server. Check your internet and try again.",
+          }[r.reason] || "Something went wrong. Please try again in a minute.";
+          setHint(msg, true);
+          if (r.reason === "already" || r.reason === "locked") { revealed.add(id); code.disabled = r.reason === "already"; refreshList(); renderProgress(); }
+          updateButton();
+          if (!code.disabled) { code.focus(); code.select(); }
+          return;
+        }
+      } else {
+        recipient = await Core.openRecipient(CFG, id, code.value);
+      }
       btn.textContent = btnText;
       if (!recipient) {
         state.busy = false;
@@ -412,14 +474,21 @@
     }
 
     render("");
-    if (!READY) {
-      const note = document.createElement("p");
-      note.className = "closed-note";
-      note.textContent = Core.cryptoAvailable()
+    const note = document.createElement("p");
+    note.className = "closed-note";
+    function showClosed(text) {
+      note.textContent = text;
+      note.hidden = !text;
+      input.disabled = !!text;
+      if (!note.isConnected) flow.before(note);
+    }
+    if (SERVER) {
+      showClosed("🎅 Connecting to Santa's workshop…");
+      onServerChange = () => showClosed(serverOk ? "" : "⚠️ Couldn't reach the Secret Santa server. Check your internet; this page retries every minute.");
+    } else if (!READY) {
+      showClosed(Core.cryptoAvailable()
         ? "🎅 Reveals aren't open yet. The organiser is still setting things up. Check back soon!"
-        : "⚠️ This browser can't open the locked names. Open the site over https (or in a newer browser).";
-      flow.before(note);
-      input.disabled = true;
+        : "⚠️ This browser can't open the locked names. Open the site over https (or in a newer browser).");
     }
   }
 
