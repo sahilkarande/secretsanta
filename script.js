@@ -22,6 +22,9 @@
   let revealed = SERVER ? new Set() : Core.getRevealed(CFG);
   let noDob = new Set();                // server mode: students without a birthdate
   const BATCH = [];                     // server mode: batch of each student (parallel to STUDENTS)
+  const AUTH = [];                      // server mode: "prn" or "dob" per student
+  const isPrn = (id) => AUTH[id] === "prn";
+  const secretWord = (id) => (isPrn(id) ? "PRN" : "birthdate");
   const shortBatch = (b) => String(b || "").replace(/^PGCP-/i, "").split(" ")[0];
 
   function markRevealed(id) {
@@ -35,8 +38,8 @@
     try {
       const s = await Core.apiStatus(CFG);
       if (!state.busy && state.selected === null) {
-        STUDENTS.length = 0; BATCH.length = 0;
-        s.students.forEach((x) => { STUDENTS.push(x.name); BATCH.push(x.batch || ""); });
+        STUDENTS.length = 0; BATCH.length = 0; AUTH.length = 0;
+        s.students.forEach((x) => { STUDENTS.push(x.name); BATCH.push(x.batch || ""); AUTH.push(x.auth || "dob"); });
         TOTAL = STUDENTS.length;
       }
       revealed = new Set(); noDob = new Set();
@@ -255,7 +258,20 @@
     const list = $("#nameList");
     const code = $("#codeInput");
     const codeHint = $("#codeHint");
-    const CODE_HINT = codeHint.textContent;
+    let CODE_HINT = codeHint.textContent;
+    const DOB_HINT = CODE_HINT;
+    const PRN_HINT = "Your 12-digit PRN, e.g. 2608403280XX.";
+    const codeLabel = $("#codeLabel");
+    function setMode(id) {
+      const prn = id !== null && isPrn(id);
+      codeLabel.textContent = prn ? "2 · Your PRN" : "2 · Your birthdate";
+      code.placeholder = prn ? "12-digit PRN" : "DD-MM-YYYY";
+      code.maxLength = prn ? 12 : 10;
+      code.autocomplete = prn ? "off" : "bday";
+      CODE_HINT = prn ? PRN_HINT : DOB_HINT;
+    }
+    const secretOk = () => (state.selected !== null && isPrn(state.selected)
+      ? /^\d{12}$/.test(code.value) : !!Core.normalizeDob(code.value));
     const SHOW_SECONDS = 30;
     let hideTimer = null;
     const btn = $("#revealBtn");
@@ -294,9 +310,10 @@
       input.value = STUDENTS[id];
       closeList();
       code.value = "";
+      setMode(id);
       if (SERVER ? noDob.has(id) : !Core.usesDob(CFG, id)) {
         code.disabled = true;
-        setHint(`🎅 ${STUDENTS[id].split(" ")[0]}, your birthdate isn't set up. Ask the organiser for your Secret Santa name.`, true);
+        setHint(`🎅 ${STUDENTS[id].split(" ")[0]}, your ${secretWord(id)} isn't set up. Ask the organiser for your Secret Santa name.`, true);
         code.classList.remove("bad");
         updateButton();
         return;
@@ -309,6 +326,7 @@
 
     function clearSelection() {
       state.selected = null;
+      setMode(null);
       code.value = "";
       code.disabled = true;
       setHint(CODE_HINT, false);
@@ -322,7 +340,7 @@
     }
 
     function updateButton() {
-      const ready = READY && state.selected !== null && !!Core.normalizeDob(code.value) && !state.busy;
+      const ready = READY && state.selected !== null && secretOk() && !state.busy;
       btn.disabled = !ready;
       box.disabled = !ready;
       box.classList.toggle("ready", ready);
@@ -360,8 +378,11 @@
 
     code.addEventListener("input", () => {
       // auto-format as DD-MM-YYYY while typing digits
-      const digits = code.value.replace(/\D/g, "").slice(0, 8);
-      code.value = [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join("-");
+      if (state.selected !== null && isPrn(state.selected)) code.value = code.value.replace(/\D/g, "").slice(0, 12);
+      else {
+        const digits = code.value.replace(/\D/g, "").slice(0, 8);
+        code.value = [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join("-");
+      }
       if (code.classList.contains("bad")) setHint(CODE_HINT, false);
       updateButton();
     });
@@ -374,7 +395,7 @@
     async function runReveal() {
       const id = state.selected;
       if (id === null || state.busy || !READY) return;
-      if (!Core.normalizeDob(code.value)) { setHint("Enter a real date as DD-MM-YYYY, e.g. 14-03-2003.", true); return; }
+      if (!secretOk()) { setHint(isPrn(state.selected) ? "Enter your full 12-digit PRN." : "Enter a real date as DD-MM-YYYY, e.g. 14-03-2003.", true); return; }
       if (revealed.has(id)) { toast("🔒 This name has already been revealed."); clearSelection(); return; }
 
       state.busy = true;
@@ -383,17 +404,17 @@
       btn.textContent = "Checking…";
       let recipient = null;
       if (SERVER) {
-        const r = await Core.apiReveal(CFG, STUDENTS[id], Core.normalizeDob(code.value), BATCH[id]);
+        const r = await Core.apiReveal(CFG, STUDENTS[id], isPrn(id) ? code.value : Core.normalizeDob(code.value), BATCH[id]);
         if (r.ok) recipient = r.recipient;
         else {
           btn.textContent = btnText;
           state.busy = false;
           const first = STUDENTS[id].split(" ")[0];
           const msg = {
-            wrong: `That birthdate doesn't match ${STUDENTS[id]}. ${r.triesLeft} ${r.triesLeft === 1 ? "try" : "tries"} left.`,
+            wrong: `That ${secretWord(id)} doesn't match ${STUDENTS[id]}. ${r.triesLeft} ${r.triesLeft === 1 ? "try" : "tries"} left.`,
             locked: `Too many wrong tries, so ${first}'s name is locked. Ask the organiser.`,
             already: `${first}'s name has already been revealed. Forgot it? Ask the organiser.`,
-            nodob: `${first}, your birthdate isn't set up. Ask the organiser for your Secret Santa name.`,
+            nodob: `${first}, your ${secretWord(id)} isn't set up. Ask the organiser for your Secret Santa name.`,
             nodraw: "The draw isn't ready yet. Check back soon!",
             network: "Couldn't reach the Secret Santa server. Check your internet and try again.",
           }[r.reason] || "Something went wrong. Please try again in a minute.";

@@ -6,7 +6,9 @@
  * the right birthdate for that student. Nothing secret is in the website files.
  *
  * Sheet "Students":
- *   Name | Birthdate (DD-MM-YYYY) | Gives a gift to | Revealed at | Wrong tries | Batch
+ *   Name | Birthdate (DD-MM-YYYY) | Gives a gift to | Revealed at | Wrong tries | Batch | PRN
+ *
+ * Login: a student with a PRN unlocks with the PRN; otherwise with the birthdate.
  *
  * Each batch has its own draw: students only get someone from their own batch.
  *
@@ -19,8 +21,8 @@
 
 const SHEET_NAME = 'Students';
 const MAX_TRIES = 5;
-const HEAD = ['Name', 'Birthdate (DD-MM-YYYY)', 'Gives a gift to', 'Revealed at', 'Wrong tries', 'Batch'];
-const COL = { name: 1, dob: 2, recipient: 3, revealedAt: 4, tries: 5, batch: 6 };
+const HEAD = ['Name', 'Birthdate (DD-MM-YYYY)', 'Gives a gift to', 'Revealed at', 'Wrong tries', 'Batch', 'PRN'];
+const COL = { name: 1, dob: 2, recipient: 3, revealedAt: 4, tries: 5, batch: 6, prn: 7 };
 const TZ = 'Asia/Kolkata';
 const DEFAULT_BATCH = 'PGCP-BDA Aug 2026';   // rows with an empty Batch cell
 const AI_BATCH = 'PGCP-AI Aug 2026';
@@ -117,63 +119,64 @@ const SEED = [
   ["Niket Anavkar", ""],
 ];
 
-/* Added by addAiBatch(). Birthdates go in column B afterwards. */
-const AI_NAMES = [
-  "Aditya Atole",
-  "Aditya Ravindranth Sonwane",
-  "Astha Pitambarwale",
-  "Atharva Kasar",
-  "Bhagyashri Nandkishor Chaudhari",
-  "Bhakti Rulhe",
-  "Darshan Subhash Patole",
-  "Devanshie Jitendra Patel",
-  "Divyanshi Singh",
-  "Kajal Gunjal",
-  "Kapil Gajanan Khondkar",
-  "Keyur Ganorkar",
-  "Kunal Manohar Deore",
-  "Mansha Manglani",
-  "Maulik Bipinbhai Savaliya",
-  "Mayuri Shivhari Mandhare",
-  "Mihir Ganpat Patil",
-  "Moumita Basak",
-  "Nirved Shukla",
-  "Nisarga Milindkumar Thakarey",
-  "Om Pankaj Jadhav",
-  "Parag Sudhir Jawle",
-  "Pawan Koli",
-  "Prajakta Shashikant Sawant",
-  "Prajwal Sanjay Wankhede",
-  "Prasad Dattatray Jagdale",
-  "Prathamesh Rajesh Sonar",
-  "Prianshu Agrawal",
-  "Prince Sharma",
-  "Rajat Yogesh Dubey",
-  "Ritik Chauhan",
-  "Riya Kamalkumar Rathod",
-  "Rohit Ganesh Rahatal",
-  "Rutikesh Lalchand Pawar",
-  "Sakshi Mandloi",
-  "Saptarshi Sen",
-  "Satish Achchelal Shakuntaladevi Yadav",
-  "Sayali Sanjay Dudhane",
-  "Shivam Rajendra Jagtap",
-  "Shounak Sunil Kale",
-  "Shreya Jain",
-  "Shriraj Shashikant Mali",
-  "Suyash Mahesh Mejari",
-  "Swayam Ganvir",
-  "Tarun Rathi",
-  "Tejaswini Nitin Shelake",
-  "Udayraj Umesh Chothave",
-  "Uma Shankar",
-  "Utsav Chaturvedi",
-  "Vaishnavi Ravin Bele",
-  "Vedangi Satish Patil",
-  "Vikram Nagnath Shastri",
-  "Vivek Sheshrao Sanap",
-  "Yash Sopan Kangane",
-  "Yash Sunil Kawade",
+/* Added by addAiBatch(): [name, PRN]. AI students log in with their PRN.
+   This public copy has no PRNs; the organiser's private copy does. */
+const AI_STUDENTS = [
+  ["Aditya Atole", ""],
+  ["Aditya Ravindranth Sonwane", ""],
+  ["Astha Pitambarwale", ""],
+  ["Atharva Kasar", ""],
+  ["Bhagyashri Nandkishor Chaudhari", ""],
+  ["Bhakti Rulhe", ""],
+  ["Darshan Subhash Patole", ""],
+  ["Devanshie Jitendra Patel", ""],
+  ["Divyanshi Singh", ""],
+  ["Kajal Gunjal", ""],
+  ["Kapil Gajanan Khondkar", ""],
+  ["Keyur Ganorkar", ""],
+  ["Kunal Manohar Deore", ""],
+  ["Mansha Manglani", ""],
+  ["Maulik Bipinbhai Savaliya", ""],
+  ["Mayuri Shivhari Mandhare", ""],
+  ["Mihir Ganpat Patil", ""],
+  ["Moumita Basak", ""],
+  ["Nirved Shukla", ""],
+  ["Nisarga Milindkumar Thakarey", ""],
+  ["Om Pankaj Jadhav", ""],
+  ["Parag Sudhir Jawle", ""],
+  ["Pawan Koli", ""],
+  ["Prajakta Shashikant Sawant", ""],
+  ["Prajwal Sanjay Wankhede", ""],
+  ["Prasad Dattatray Jagdale", ""],
+  ["Prathamesh Rajesh Sonar", ""],
+  ["Prianshu Agrawal", ""],
+  ["Prince Sharma", ""],
+  ["Rajat Yogesh Dubey", ""],
+  ["Ritik Chauhan", ""],
+  ["Riya Kamalkumar Rathod", ""],
+  ["Rohit Ganesh Rahatal", ""],
+  ["Rutikesh Lalchand Pawar", ""],
+  ["Sakshi Mandloi", ""],
+  ["Saptarshi Sen", ""],
+  ["Satish Achchelal Shakuntaladevi Yadav", ""],
+  ["Sayali Sanjay Dudhane", ""],
+  ["Shivam Rajendra Jagtap", ""],
+  ["Shounak Sunil Kale", ""],
+  ["Shreya Jain", ""],
+  ["Shriraj Shashikant Mali", ""],
+  ["Suyash Mahesh Mejari", ""],
+  ["Swayam Ganvir", ""],
+  ["Tarun Rathi", ""],
+  ["Tejaswini Nitin Shelake", ""],
+  ["Udayraj Umesh Chothave", ""],
+  ["Uma Shankar", ""],
+  ["Utsav Chaturvedi", ""],
+  ["Vaishnavi Ravin Bele", ""],
+  ["Vedangi Satish Patil", ""],
+  ["Vikram Nagnath Shastri", ""],
+  ["Vivek Sheshrao Sanap", ""],
+  ["Yash Sopan Kangane", ""],
+  ["Yash Sunil Kawade", ""],
 ];
 
 /* ------------------------------------------------------------------ */
@@ -196,7 +199,7 @@ function setup() {
   if (!sh) sh = ss.insertSheet(SHEET_NAME, 0);
   sh.clear();
   writeHeader_(sh);
-  const rows = SEED.map(([name, dob]) => [name, dob || '', '', '', 0, DEFAULT_BATCH]);
+  const rows = SEED.map(([name, dob]) => [name, dob || '', '', '', 0, DEFAULT_BATCH, '']);
   sh.getRange(2, 1, rows.length, HEAD.length).setValues(rows);
   sh.setFrozenRows(1);
   sh.autoResizeColumns(1, HEAD.length);
@@ -215,15 +218,24 @@ function addAiBatch() {
     cells.setValues(cells.getValues().map(([b]) => [String(b).trim() || DEFAULT_BATCH]));
   }
   const existing = new Set(readStudents_(sh).map((s) => s.name.toLowerCase()));
-  const rows = AI_NAMES.filter((n) => !existing.has(n.toLowerCase())).map((n) => [n, '', '', '', 0, AI_BATCH]);
+  const rows = AI_STUDENTS.filter(([n]) => !existing.has(n.toLowerCase())).map(([n, prn]) => [n, '', '', '', 0, AI_BATCH, prn || '']);
   if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, HEAD.length).setValues(rows);
-  sh.getRange('B:B').setNumberFormat('@');
+  // fill PRNs for AI rows that were added earlier without one
+  const prnOf = new Map(AI_STUDENTS.map(([n, prn]) => [n.toLowerCase(), prn]));
+  let filled = 0;
+  readStudents_(sh).forEach((s) => {
+    const prn = prnOf.get(s.name.toLowerCase());
+    if (prn && !s.prn) { sh.getRange(s.row, COL.prn).setValue(prn); filled++; }
+  });
   const ai = readStudents_(sh).filter((s) => s.batch === AI_BATCH);
+  const noPrn = ai.filter((s) => !s.prn).length;
+  if (noPrn) Logger.log(`⚠️ ${noPrn} AI student(s) have no PRN yet. Fill column G.`);
+  else Logger.log(`PRNs: all ${ai.length} AI students have one (${filled} filled now).`);
   if (ai.some((s) => s.recipient)) {
     Logger.log(`Added ${rows.length} names. ${AI_BATCH} already had a draw, so it was kept.`);
   } else {
     makeDraw_(sh, AI_BATCH);
-    Logger.log(`Done: added ${rows.length} ${AI_BATCH} students and made their draw. Add their birthdates in column B, then deploy a new version.`);
+    Logger.log(`Done: added ${rows.length} ${AI_BATCH} students and made their draw. Now deploy a new version.`);
   }
 }
 
@@ -296,9 +308,9 @@ function checkDraw_(students) {
       seen.add(s.recipient);
     }
     if (err) ok = false;
-    const noDob = b.students.filter((s) => !s.dob).map((s) => s.name);
+    const noDob = b.students.filter((s) => !s.dob && !s.prn).map((s) => s.name);
     out.push(`${err ? '✗' : '✓'} ${b.name}: ${err || `${b.students.length} students, all valid`}`
-      + (noDob.length ? `\n   No birthdate (${noDob.length}): ${noDob.join(', ')}` : ''));
+      + (noDob.length ? `\n   No login (birthdate or PRN) (${noDob.length}): ${noDob.join(', ')}` : ''));
   }
   return (ok ? '✓ All draws OK\n\n' : '✗ Problem found\n\n') + out.join('\n\n');
 }
@@ -315,7 +327,7 @@ function doGet(e) {
       ok: true,
       total: students.length,
       revealed: students.filter((s) => s.revealedAt).length,
-      students: students.map((s) => ({ name: s.name, batch: s.batch, revealed: !!s.revealedAt, hasDob: !!s.dob })),
+      students: students.map((s) => ({ name: s.name, batch: s.batch, auth: s.prn ? 'prn' : 'dob', revealed: !!s.revealedAt, hasDob: !!(s.prn || s.dob) })),
     });
   } catch (err) {
     return json_({ ok: false, reason: 'error' });
@@ -335,12 +347,12 @@ function doPost(e) {
     const s = readStudents_(sh).find((x) => x.name === name && (!body.batch || x.batch === body.batch));
     if (!s) return json_({ ok: false, reason: 'unknown' });
     if (s.revealedAt) return json_({ ok: false, reason: 'already' });
-    if (!s.dob) return json_({ ok: false, reason: 'nodob' });
+    if (!s.dob && !s.prn) return json_({ ok: false, reason: 'nodob' });
     if (s.tries >= MAX_TRIES) return json_({ ok: false, reason: 'locked' });
     if (!s.recipient) return json_({ ok: false, reason: 'nodraw' });
 
-    const given = normDob_(body.dob);
-    if (!given || given !== s.dob) {
+    const ok = s.prn ? String(body.dob || '').replace(/\D/g, '') === s.prn : (normDob_(body.dob) || 'x') === s.dob;
+    if (!ok) {
       const tries = s.tries + 1;
       sh.getRange(s.row, COL.tries).setValue(tries);
       return json_({ ok: false, reason: tries >= MAX_TRIES ? 'locked' : 'wrong', triesLeft: Math.max(0, MAX_TRIES - tries) });
@@ -368,6 +380,7 @@ function sheet_() {
 function writeHeader_(sh) {
   sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold').setBackground('#fde68a');
   sh.getRange('B:B').setNumberFormat('@');   // keep birthdates as plain text
+  sh.getRange('G:G').setNumberFormat('@');   // keep PRNs as plain text
 }
 
 function readStudents_(sh) {
@@ -382,6 +395,7 @@ function readStudents_(sh) {
       revealedAt: r[3],
       tries: Number(r[4]) || 0,
       batch: String(r[5]).trim() || DEFAULT_BATCH,
+      prn: String(r[6]).replace(/\D/g, ''),
     }))
     .filter((s) => s.name);
 }

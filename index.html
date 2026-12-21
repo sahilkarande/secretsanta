@@ -86,7 +86,7 @@
           <div class="step-num">01</div>
           <div class="step-icon"><svg viewBox="0 0 24 24"><use href="#ico-user"/></svg></div>
           <h3>Find Yourself</h3>
-          <p>Pick your name and enter your birthdate</p>
+          <p>Pick your name and enter your birthdate (PGCP-AI: your PRN)</p>
         </li>
         <li class="step-arrow" aria-hidden="true">→</li>
         <li class="glass step reveal-up">
@@ -142,7 +142,7 @@
             <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><use href="#ico-gift"/></svg>
             Get Your Secret Santa Name
           </h2>
-          <p class="panel-sub" id="panelSub">Pick your name, enter your birthdate, then open the box.</p>
+          <p class="panel-sub" id="panelSub">Pick your name, enter your birthdate (PGCP-AI: your PRN), then open the box.</p>
 
           <div class="flow" id="flow">
             <label class="field">
@@ -156,7 +156,7 @@
             </label>
 
             <label class="field">
-              <span class="field-label">2 · Your birthdate</span>
+              <span class="field-label" id="codeLabel">2 · Your birthdate</span>
               <input type="text" id="codeInput" class="code-input" placeholder="DD-MM-YYYY" autocomplete="bday"
                      inputmode="numeric" spellcheck="false" maxlength="10" disabled aria-describedby="codeHint" />
               <span class="field-hint" id="codeHint">Day, month, year. For example 14-03-2003.</span>
@@ -174,7 +174,7 @@
           </div>
 
           <ul class="rules">
-            <li>Unlock with <b>your own birthdate</b>.</li>
+            <li>Unlock with <b>your own birthdate</b> (PGCP-AI: <b>your PRN</b>).</li>
             <li>The name shows for <b>30 seconds only</b>, then it locks.</li>
             <li>Forgot it? <b>Ask the organiser</b>.</li>
             <li>Names are randomly assigned and <b>cannot be changed</b>.</li>
