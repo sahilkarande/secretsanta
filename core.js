@@ -80,10 +80,10 @@
   }
 
   /** -> { ok, recipient } or { ok:false, reason: wrong|locked|already|nodob|unknown|nodraw|error, triesLeft } */
-  async function apiReveal(cfg, name, dob) {
+  async function apiReveal(cfg, name, dob, batch) {
     try {
       // text/plain keeps this a "simple" request (no CORS preflight), which Apps Script needs
-      const res = await fetch(cfg.apiUrl, { method: "POST", body: JSON.stringify({ action: "reveal", name, dob }) });
+      const res = await fetch(cfg.apiUrl, { method: "POST", body: JSON.stringify({ action: "reveal", name, dob, batch: batch || undefined }) });
       return await res.json();
     } catch {
       return { ok: false, reason: "network" };

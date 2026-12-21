@@ -21,6 +21,8 @@
   let READY = SERVER ? false : Core.isReady(CFG) && Core.cryptoAvailable(); // server: true after first status
   let revealed = SERVER ? new Set() : Core.getRevealed(CFG);
   let noDob = new Set();                // server mode: students without a birthdate
+  const BATCH = [];                     // server mode: batch of each student (parallel to STUDENTS)
+  const shortBatch = (b) => String(b || "").replace(/^PGCP-/i, "").split(" ")[0];
 
   function markRevealed(id) {
     revealed.add(id);
@@ -33,8 +35,8 @@
     try {
       const s = await Core.apiStatus(CFG);
       if (!state.busy && state.selected === null) {
-        STUDENTS.length = 0;
-        s.students.forEach((x) => STUDENTS.push(x.name));
+        STUDENTS.length = 0; BATCH.length = 0;
+        s.students.forEach((x) => { STUDENTS.push(x.name); BATCH.push(x.batch || ""); });
         TOTAL = STUDENTS.length;
       }
       revealed = new Set(); noDob = new Set();
@@ -202,6 +204,18 @@
     else if (pct >= 50) msg = "Over halfway there! 🎅";
     else if (done > 0) msg = "The elves are busy… 🧝";
     $("#barMsg").textContent = msg;
+
+    // per-batch split (server mode, more than one batch)
+    const split = $("#batchSplit");
+    const names = [...new Set(BATCH)].filter(Boolean);
+    if (split && names.length > 1) {
+      split.hidden = false;
+      split.innerHTML = names.map((b) => {
+        const ids = BATCH.map((x, i) => (x === b ? i : -1)).filter((i) => i >= 0);
+        const d = ids.filter((i) => revealed.has(i)).length;
+        return `<div class="batch-row"><b>${esc(b)}</b><div class="mini"><span style="width:${Math.round((d / ids.length) * 100)}%"></span></div><span class="num">${d} / ${ids.length}</span></div>`;
+      }).join("");
+    }
   }
 
   function initProgress() {
@@ -266,7 +280,7 @@
           label = esc(s.name.slice(0, i)) + "<mark>" + esc(s.name.slice(i, i + q.length)) + "</mark>" + esc(s.name.slice(i + q.length));
         }
         return `<li role="option" data-id="${s.id}" class="${locked ? "locked" : ""}" aria-disabled="${locked}" aria-selected="false">
-                  <span>${label}</span>${locked ? "<small>🔒 revealed</small>" : ""}</li>`;
+                  <span class="who">${label}${BATCH[s.id] ? `<span class="batch-tag ${/bda/i.test(BATCH[s.id]) ? "bda" : ""}">${esc(shortBatch(BATCH[s.id]))}</span>` : ""}</span>${locked ? "<small>🔒 revealed</small>" : ""}</li>`;
       }).join("");
     }
     refreshList = () => render(input.value);
@@ -369,7 +383,7 @@
       btn.textContent = "Checking…";
       let recipient = null;
       if (SERVER) {
-        const r = await Core.apiReveal(CFG, STUDENTS[id], Core.normalizeDob(code.value));
+        const r = await Core.apiReveal(CFG, STUDENTS[id], Core.normalizeDob(code.value), BATCH[id]);
         if (r.ok) recipient = r.recipient;
         else {
           btn.textContent = btnText;

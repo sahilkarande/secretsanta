@@ -1,28 +1,32 @@
 /**
- * Secret Santa 2026 · PGCP-BDA — Google Apps Script server
+ * Secret Santa 2026 · CDAC Mumbai — Google Apps Script server
  *
  * The draw, birthdates and reveals live in this (private) Google Sheet.
  * The public website only ever receives ONE recipient name, and only after
  * the right birthdate for that student. Nothing secret is in the website files.
  *
  * Sheet "Students":
- *   Name | Birthdate (DD-MM-YYYY) | Gives a gift to | Revealed at | Wrong tries
+ *   Name | Birthdate (DD-MM-YYYY) | Gives a gift to | Revealed at | Wrong tries | Batch
+ *
+ * Each batch has its own draw: students only get someone from their own batch.
  *
  * Organiser tips:
  *   - Who got whom: column C.
  *   - A student typed their birthdate wrong 5 times: set "Wrong tries" back to 0.
  *   - Let someone reveal again: clear their "Revealed at" cell.
- *   - Menu "🎅 Secret Santa" → Make a new draw / Check the draw.
+ *   - Menu "🎅 Secret Santa" → Make draws for new batches / Redo one batch's draw / Check the draws.
  */
 
 const SHEET_NAME = 'Students';
 const MAX_TRIES = 5;
-const HEAD = ['Name', 'Birthdate (DD-MM-YYYY)', 'Gives a gift to', 'Revealed at', 'Wrong tries'];
-const COL = { name: 1, dob: 2, recipient: 3, revealedAt: 4, tries: 5 };
+const HEAD = ['Name', 'Birthdate (DD-MM-YYYY)', 'Gives a gift to', 'Revealed at', 'Wrong tries', 'Batch'];
+const COL = { name: 1, dob: 2, recipient: 3, revealedAt: 4, tries: 5, batch: 6 };
 const TZ = 'Asia/Kolkata';
+const DEFAULT_BATCH = 'PGCP-BDA Aug 2026';   // rows with an empty Batch cell
+const AI_BATCH = 'PGCP-AI Aug 2026';
 
-/* Used once by setup(). [name, birthdate DD-MM-YYYY or '']
-   This public copy has no birthdates; the organiser's private copy does. */
+/* Used once by setup() on a brand-new sheet. [name, birthdate DD-MM-YYYY or '']
+   This public copy has no birthdates. */
 const SEED = [
   ["Aayush Chaudhary", ""],
   ["Abhay Lahane", ""],
@@ -113,48 +117,138 @@ const SEED = [
   ["Niket Anavkar", ""],
 ];
 
+/* Added by addAiBatch(). Birthdates go in column B afterwards. */
+const AI_NAMES = [
+  "Aditya Atole",
+  "Aditya Ravindranth Sonwane",
+  "Astha Pitambarwale",
+  "Atharva Kasar",
+  "Bhagyashri Nandkishor Chaudhari",
+  "Bhakti Rulhe",
+  "Darshan Subhash Patole",
+  "Devanshie Jitendra Patel",
+  "Divyanshi Singh",
+  "Kajal Gunjal",
+  "Kapil Gajanan Khondkar",
+  "Keyur Ganorkar",
+  "Kunal Manohar Deore",
+  "Mansha Manglani",
+  "Maulik Bipinbhai Savaliya",
+  "Mayuri Shivhari Mandhare",
+  "Mihir Ganpat Patil",
+  "Moumita Basak",
+  "Nirved Shukla",
+  "Nisarga Milindkumar Thakarey",
+  "Om Pankaj Jadhav",
+  "Parag Sudhir Jawle",
+  "Pawan Koli",
+  "Prajakta Shashikant Sawant",
+  "Prajwal Sanjay Wankhede",
+  "Prasad Dattatray Jagdale",
+  "Prathamesh Rajesh Sonar",
+  "Prianshu Agrawal",
+  "Prince Sharma",
+  "Rajat Yogesh Dubey",
+  "Ritik Chauhan",
+  "Riya Kamalkumar Rathod",
+  "Rohit Ganesh Rahatal",
+  "Rutikesh Lalchand Pawar",
+  "Sakshi Mandloi",
+  "Saptarshi Sen",
+  "Satish Achchelal Shakuntaladevi Yadav",
+  "Sayali Sanjay Dudhane",
+  "Shivam Rajendra Jagtap",
+  "Shounak Sunil Kale",
+  "Shreya Jain",
+  "Shriraj Shashikant Mali",
+  "Suyash Mahesh Mejari",
+  "Swayam Ganvir",
+  "Tarun Rathi",
+  "Tejaswini Nitin Shelake",
+  "Udayraj Umesh Chothave",
+  "Uma Shankar",
+  "Utsav Chaturvedi",
+  "Vaishnavi Ravin Bele",
+  "Vedangi Satish Patil",
+  "Vikram Nagnath Shastri",
+  "Vivek Sheshrao Sanap",
+  "Yash Sopan Kangane",
+  "Yash Sunil Kawade",
+];
+
 /* ------------------------------------------------------------------ */
-/* Sheet menu + setup                                                  */
+/* Sheet menu + one-time steps                                         */
 /* ------------------------------------------------------------------ */
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('🎅 Secret Santa')
-    .addItem('Make a new draw', 'menuMakeDraw')
-    .addItem('Check the draw', 'menuCheckDraw')
+    .addItem('Make draws for new batches', 'menuDrawNewBatches')
+    .addItem('Redo one batch\'s draw…', 'menuRedoBatch')
+    .addItem('Check the draws', 'menuCheckDraw')
     .addToUi();
 }
 
-/** Run once from the Apps Script editor: builds the sheet and makes the draw. */
+/** Run once on a brand-new sheet from the Apps Script editor. */
 function setup() {
   const ss = SpreadsheetApp.getActive();
   let sh = ss.getSheetByName(SHEET_NAME);
-  if (sh && sh.getLastRow() > 1) {
-    Logger.log('The Students sheet already has data. Nothing changed.');
-    return;
-  }
+  if (sh && sh.getLastRow() > 1) { Logger.log('The Students sheet already has data. Nothing changed.'); return; }
   if (!sh) sh = ss.insertSheet(SHEET_NAME, 0);
   sh.clear();
-  sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold').setBackground('#fde68a');
-  sh.getRange('B:B').setNumberFormat('@');           // keep birthdates as plain text
-  const rows = SEED.map(([name, dob]) => [name, dob || '', '', '', 0]);
+  writeHeader_(sh);
+  const rows = SEED.map(([name, dob]) => [name, dob || '', '', '', 0, DEFAULT_BATCH]);
   sh.getRange(2, 1, rows.length, HEAD.length).setValues(rows);
   sh.setFrozenRows(1);
   sh.autoResizeColumns(1, HEAD.length);
-  const others = ss.getSheets().filter((s) => s.getName() !== SHEET_NAME && s.getLastRow() === 0);
-  others.forEach((s) => ss.deleteSheet(s));
-  makeDraw_(sh);
+  makeDraw_(sh, DEFAULT_BATCH);
   Logger.log(`Done: ${rows.length} students and a new draw. Now deploy as a web app.`);
 }
 
-function menuMakeDraw() {
+/** Run once from the Apps Script editor: adds the PGCP-AI batch and makes its draw. BDA is not touched. */
+function addAiBatch() {
+  const sh = sheet_();
+  writeHeader_(sh);
+  // label existing rows that have no batch yet
+  const last = sh.getLastRow();
+  if (last > 1) {
+    const cells = sh.getRange(2, COL.batch, last - 1, 1);
+    cells.setValues(cells.getValues().map(([b]) => [String(b).trim() || DEFAULT_BATCH]));
+  }
+  const existing = new Set(readStudents_(sh).map((s) => s.name.toLowerCase()));
+  const rows = AI_NAMES.filter((n) => !existing.has(n.toLowerCase())).map((n) => [n, '', '', '', 0, AI_BATCH]);
+  if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, HEAD.length).setValues(rows);
+  sh.getRange('B:B').setNumberFormat('@');
+  const ai = readStudents_(sh).filter((s) => s.batch === AI_BATCH);
+  if (ai.some((s) => s.recipient)) {
+    Logger.log(`Added ${rows.length} names. ${AI_BATCH} already had a draw, so it was kept.`);
+  } else {
+    makeDraw_(sh, AI_BATCH);
+    Logger.log(`Done: added ${rows.length} ${AI_BATCH} students and made their draw. Add their birthdates in column B, then deploy a new version.`);
+  }
+}
+
+function menuDrawNewBatches() {
   const ui = SpreadsheetApp.getUi();
   const sh = sheet_();
-  const revealed = readStudents_(sh).filter((s) => s.revealedAt).length;
-  const warn = revealed ? `\n\n⚠️ ${revealed} student(s) already revealed. Their names become wrong.` : '';
-  const ok = ui.alert('Make a new draw?', `Everyone's recipient changes.${warn}`, ui.ButtonSet.YES_NO);
-  if (ok !== ui.Button.YES) return;
-  makeDraw_(sh);
-  ui.alert('New draw made ✓');
+  const fresh = batches_(readStudents_(sh)).filter((b) => b.students.every((s) => !s.recipient));
+  if (!fresh.length) { ui.alert('Every batch already has a draw. Nothing changed.'); return; }
+  fresh.forEach((b) => makeDraw_(sh, b.name));
+  ui.alert(`New draw made for: ${fresh.map((b) => b.name).join(', ')} ✓`);
+}
+
+function menuRedoBatch() {
+  const ui = SpreadsheetApp.getUi();
+  const sh = sheet_();
+  const all = batches_(readStudents_(sh));
+  const res = ui.prompt('Redo a draw', `Type the batch name exactly:\n${all.map((b) => b.name).join('\n')}`, ui.ButtonSet.OK_CANCEL);
+  if (res.getSelectedButton() !== ui.Button.OK) return;
+  const b = all.find((x) => x.name === res.getResponseText().trim());
+  if (!b) { ui.alert('No batch with that name.'); return; }
+  const revealed = b.students.filter((s) => s.revealedAt).length;
+  const warn = revealed ? `\n\n⚠️ ${revealed} student(s) in ${b.name} already revealed. Their names become wrong.` : '';
+  if (ui.alert(`Redo ${b.name}?`, `Everyone in ${b.name} gets a new recipient. Other batches are not touched.${warn}`, ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  makeDraw_(sh, b.name);
+  ui.alert(`New draw made for ${b.name} ✓`);
 }
 
 function menuCheckDraw() {
@@ -165,11 +259,11 @@ function menuCheckDraw() {
 /* Draw                                                                */
 /* ------------------------------------------------------------------ */
 
-/** Sattolo's algorithm: one gift chain through everyone, nobody gets themselves. */
-function makeDraw_(sh) {
-  const students = readStudents_(sh);
+/** Sattolo's algorithm within one batch: one gift chain, nobody gets themselves. */
+function makeDraw_(sh, batch) {
+  const students = readStudents_(sh).filter((s) => s.batch === batch);
   const n = students.length;
-  if (n < 3) throw new Error('Need at least 3 students.');
+  if (n < 3) throw new Error(`${batch} needs at least 3 students.`);
   const order = students.map((_, i) => i);
   for (let i = n - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * i);
@@ -177,30 +271,43 @@ function makeDraw_(sh) {
   }
   students.forEach((s, i) => sh.getRange(s.row, COL.recipient).setValue(students[order[i]].name));
   SpreadsheetApp.flush();
-  const msg = checkDraw_(readStudents_(sh));
+  const msg = checkDraw_(readStudents_(sh).filter((s) => s.batch === batch));
   if (!msg.startsWith('✓')) throw new Error(msg);
 }
 
+function batches_(students) {
+  const map = new Map();
+  students.forEach((s) => { if (!map.has(s.batch)) map.set(s.batch, []); map.get(s.batch).push(s); });
+  return [...map].map(([name, list]) => ({ name, students: list }));
+}
+
 function checkDraw_(students) {
-  const names = new Set(students.map((s) => s.name));
-  const seen = new Set();
-  for (const s of students) {
-    if (!s.recipient) return `✗ ${s.name} has no recipient.`;
-    if (s.recipient === s.name) return `✗ ${s.name} has themselves.`;
-    if (!names.has(s.recipient)) return `✗ ${s.name}'s recipient "${s.recipient}" is not a student.`;
-    if (seen.has(s.recipient)) return `✗ ${s.recipient} is assigned twice.`;
-    seen.add(s.recipient);
+  const out = [];
+  let ok = true;
+  for (const b of batches_(students)) {
+    const names = new Set(b.students.map((s) => s.name));
+    const seen = new Set();
+    let err = '';
+    for (const s of b.students) {
+      if (!s.recipient) { err = `${s.name} has no recipient`; break; }
+      if (s.recipient === s.name) { err = `${s.name} has themselves`; break; }
+      if (!names.has(s.recipient)) { err = `${s.name}'s recipient "${s.recipient}" is not in ${b.name}`; break; }
+      if (seen.has(s.recipient)) { err = `${s.recipient} is assigned twice`; break; }
+      seen.add(s.recipient);
+    }
+    if (err) ok = false;
+    const noDob = b.students.filter((s) => !s.dob).map((s) => s.name);
+    out.push(`${err ? '✗' : '✓'} ${b.name}: ${err || `${b.students.length} students, all valid`}`
+      + (noDob.length ? `\n   No birthdate (${noDob.length}): ${noDob.join(', ')}` : ''));
   }
-  const noDob = students.filter((s) => !s.dob).map((s) => s.name);
-  return `✓ Draw OK: ${students.length} students, nobody has themselves, everyone gets exactly one person.`
-    + (noDob.length ? `\n\nNo birthdate (they can't reveal online, tell them yourself):\n${noDob.join(', ')}` : '');
+  return (ok ? '✓ All draws OK\n\n' : '✗ Problem found\n\n') + out.join('\n\n');
 }
 
 /* ------------------------------------------------------------------ */
 /* Web app                                                             */
 /* ------------------------------------------------------------------ */
 
-/** GET ?action=status → names + who has revealed (no recipients, no birthdates). */
+/** GET ?action=status → names, batch, who has revealed (no recipients, no birthdates). */
 function doGet(e) {
   try {
     const students = readStudents_(sheet_());
@@ -208,14 +315,14 @@ function doGet(e) {
       ok: true,
       total: students.length,
       revealed: students.filter((s) => s.revealedAt).length,
-      students: students.map((s) => ({ name: s.name, revealed: !!s.revealedAt, hasDob: !!s.dob })),
+      students: students.map((s) => ({ name: s.name, batch: s.batch, revealed: !!s.revealedAt, hasDob: !!s.dob })),
     });
   } catch (err) {
     return json_({ ok: false, reason: 'error' });
   }
 }
 
-/** POST {action:"reveal", name, dob} → the recipient, once, if the birthdate matches. */
+/** POST {action:"reveal", name, dob, batch?} → the recipient, once, if the birthdate matches. */
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
@@ -225,7 +332,7 @@ function doPost(e) {
 
     const sh = sheet_();
     const name = String(body.name || '').trim();
-    const s = readStudents_(sh).find((x) => x.name === name);
+    const s = readStudents_(sh).find((x) => x.name === name && (!body.batch || x.batch === body.batch));
     if (!s) return json_({ ok: false, reason: 'unknown' });
     if (s.revealedAt) return json_({ ok: false, reason: 'already' });
     if (!s.dob) return json_({ ok: false, reason: 'nodob' });
@@ -258,6 +365,11 @@ function sheet_() {
   return sh;
 }
 
+function writeHeader_(sh) {
+  sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold').setBackground('#fde68a');
+  sh.getRange('B:B').setNumberFormat('@');   // keep birthdates as plain text
+}
+
 function readStudents_(sh) {
   const last = sh.getLastRow();
   if (last < 2) return [];
@@ -269,6 +381,7 @@ function readStudents_(sh) {
       recipient: String(r[2]).trim(),
       revealedAt: r[3],
       tries: Number(r[4]) || 0,
+      batch: String(r[5]).trim() || DEFAULT_BATCH,
     }))
     .filter((s) => s.name);
 }

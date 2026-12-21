@@ -471,6 +471,16 @@ main, .footer, .nav { position: relative; z-index: 2; }
   transition: width 1.6s var(--ease); animation: barFlow 3s linear infinite;
 }
 @keyframes barFlow { to { background-position: 200% 0, 40px 0; } }
+.batch-split { display: grid; gap: .55rem; margin-top: 1rem; }
+.batch-row { display: grid; grid-template-columns: 9.5rem 1fr 4.5rem; align-items: center; gap: .8rem; font-size: .88rem; color: var(--muted); }
+.batch-row b { color: var(--text); font-weight: 600; }
+.batch-row .mini { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, .07); overflow: hidden; }
+.batch-row .mini span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--gold), var(--green)); transition: width 1.2s var(--ease); }
+.batch-row .num { text-align: right; font-variant-numeric: tabular-nums; }
+.batch-tag { font-size: .7rem; font-weight: 600; letter-spacing: .04em; padding: .1rem .45rem; border-radius: 999px; margin-left: .4rem; background: rgba(124, 77, 255, .2); color: #c9b6ff; white-space: nowrap; }
+.batch-tag.bda { background: rgba(34, 227, 154, .14); color: #9ff5cf; }
+.combo-list li .who { display: flex; align-items: center; flex-wrap: wrap; }
+@media (max-width: 640px) { .batch-row { grid-template-columns: 7rem 1fr 3.8rem; } }
 .notice {
   display: flex; gap: .8rem; align-items: flex-start; margin: 2.4rem auto 0; max-width: 900px; padding: 1rem 1.2rem;
   border-radius: 14px; font-size: .92rem; color: var(--muted);
