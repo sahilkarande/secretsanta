@@ -145,8 +145,13 @@
           <p class="panel-sub" id="panelSub">Pick your name, enter your birthdate (PGCP-AI: your PRN), then open the box.</p>
 
           <div class="flow" id="flow">
+            <div class="field" id="batchField" hidden>
+              <span class="field-label">1 · Your batch</span>
+              <div class="batch-pick" id="batchPick" role="radiogroup" aria-label="Your batch"></div>
+            </div>
+
             <label class="field">
-              <span class="field-label">1 · Who are you?</span>
+              <span class="field-label" id="nameLabel">1 · Who are you?</span>
               <div class="combo" id="combo">
                 <input type="text" id="nameSearch" placeholder="Start typing your name…" autocomplete="off"
                        role="combobox" aria-expanded="false" aria-controls="nameList" aria-autocomplete="list" />

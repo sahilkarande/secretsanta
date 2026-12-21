@@ -370,6 +370,14 @@ main, .footer, .nav { position: relative; z-index: 2; }
 .flow { display: grid; gap: 1.1rem; }
 .field { display: grid; gap: .45rem; }
 .field-label { font-weight: 600; font-size: .95rem; }
+.batch-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .6rem; }
+.batch-pick button { font: inherit; cursor: pointer; padding: .85rem 1rem; border-radius: 14px; text-align: left;
+  border: 1px solid rgba(255, 255, 255, .12); background: rgba(10, 14, 40, .55); color: var(--text); transition: border-color .2s, background .2s, transform .2s; }
+.batch-pick button b { display: block; font-size: 1rem; }
+.batch-pick button small { color: var(--muted); font-size: .8rem; }
+.batch-pick button:hover { border-color: rgba(255, 215, 120, .45); transform: translateY(-1px); }
+.batch-pick button[aria-checked="true"] { border-color: var(--gold); background: rgba(255, 196, 70, .12); box-shadow: 0 0 0 3px rgba(255, 196, 70, .15); }
+.batch-pick button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .field-hint { font-size: .82rem; color: var(--muted); }
 .combo { position: relative; }
 .combo input {

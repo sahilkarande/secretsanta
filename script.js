@@ -54,12 +54,14 @@
       READY = true;
       if (first) onServerChange();
       renderProgress();
+      refreshBatches();
       refreshList();
     } catch {
       if (serverOk !== false) { serverOk = false; READY = false; onServerChange(); }
     }
   }
   let onServerChange = () => {};
+  let refreshBatches = () => {};
 
   function applyText() {
     const f = Core.formats(CFG);
@@ -262,9 +264,47 @@
     const DOB_HINT = CODE_HINT;
     const PRN_HINT = "Your 12-digit PRN, e.g. 2608403280XX.";
     const codeLabel = $("#codeLabel");
+    // batch picker (server mode, more than one batch)
+    let pickedBatch = null;
+    const batchField = $("#batchField"), batchPick = $("#batchPick"), nameLabel = $("#nameLabel");
+    const step = (n) => (batchField.hidden ? n : n + 1);
+    refreshBatches = () => {
+      const names = [...new Set(BATCH)].filter(Boolean);
+      const on = names.length > 1;
+      const changed = batchField.hidden === on || batchPick.dataset.names !== names.join("|");
+      batchField.hidden = !on;
+      if (!on) { pickedBatch = null; nameLabel.textContent = "1 · Who are you?"; setMode(state.selected); updateNameLock(); return; }
+      if (changed) {
+        batchPick.dataset.names = names.join("|");
+        batchPick.innerHTML = names.map((b) => {
+          const n = BATCH.filter((x) => x === b).length;
+          return `<button type="button" role="radio" aria-checked="${b === pickedBatch}" data-b="${esc(b)}"><b>${esc(b.replace(/ Aug 2026$/, ""))}</b><small>${n} students · ${/ai/i.test(b) ? "log in with PRN" : "log in with birthdate"}</small></button>`;
+        }).join("");
+      }
+      nameLabel.textContent = "2 · Who are you?";
+      setMode(state.selected);
+      updateNameLock();
+    };
+    function updateNameLock() {
+      const need = !batchField.hidden && !pickedBatch;
+      if (need) input.disabled = true;
+      else if (serverOk !== false && READY) input.disabled = false;
+      input.placeholder = need ? "Pick your batch first ↑" : "Start typing your name…";
+    }
+    batchPick.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-b]");
+      if (!b) return;
+      pickedBatch = b.dataset.b;
+      $$("button", batchPick).forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+      if (state.selected !== null && BATCH[state.selected] !== pickedBatch) { input.value = ""; clearSelection(); }
+      updateNameLock();
+      render(input.value);
+      input.focus();
+    });
+
     function setMode(id) {
       const prn = id !== null && isPrn(id);
-      codeLabel.textContent = prn ? "2 · Your PRN" : "2 · Your birthdate";
+      codeLabel.textContent = `${step(2)} · Your ${prn ? "PRN" : "birthdate"}`;
       code.placeholder = prn ? "12-digit PRN" : "DD-MM-YYYY";
       code.maxLength = prn ? 12 : 10;
       code.autocomplete = prn ? "off" : "bday";
@@ -282,7 +322,7 @@
     function render(query = "") {
       const sorted = STUDENTS.map((name, id) => ({ name, id })).sort((a, b) => a.name.localeCompare(b.name));
       const q = query.trim().toLowerCase();
-      const items = sorted.filter((s) => s.name.toLowerCase().includes(q));
+      const items = sorted.filter((s) => s.name.toLowerCase().includes(q) && (!pickedBatch || BATCH[s.id] === pickedBatch));
       state.active = -1;
       if (!items.length) {
         list.innerHTML = `<li class="empty">No matching name. Check the spelling.</li>`;
@@ -291,12 +331,13 @@
       list.innerHTML = items.map((s) => {
         const locked = revealed.has(s.id);
         let label = esc(s.name);
+        const showTag = BATCH[s.id] && !pickedBatch;
         if (q) {
           const i = s.name.toLowerCase().indexOf(q);
           label = esc(s.name.slice(0, i)) + "<mark>" + esc(s.name.slice(i, i + q.length)) + "</mark>" + esc(s.name.slice(i + q.length));
         }
         return `<li role="option" data-id="${s.id}" class="${locked ? "locked" : ""}" aria-disabled="${locked}" aria-selected="false">
-                  <span class="who">${label}${BATCH[s.id] ? `<span class="batch-tag ${/bda/i.test(BATCH[s.id]) ? "bda" : ""}">${esc(shortBatch(BATCH[s.id]))}</span>` : ""}</span>${locked ? "<small>🔒 revealed</small>" : ""}</li>`;
+                  <span class="who"><span>${label}</span>${showTag ? `<span class="batch-tag ${/bda/i.test(BATCH[s.id]) ? "bda" : ""}">${esc(shortBatch(BATCH[s.id]))}</span>` : ""}</span>${locked ? "<small>🔒 revealed</small>" : ""}</li>`;
       }).join("");
     }
     refreshList = () => render(input.value);
