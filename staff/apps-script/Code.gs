@@ -49,6 +49,7 @@ function onOpen() {
 
 function menuDraw() {
   const ui = SpreadsheetApp.getUi();
+  ROWS = null;
   const staff = read_();
   if (staff.length < 3) { ui.alert('Add at least 3 names first.'); return; }
   if (staff.some((s) => s.recipient)) {
@@ -57,12 +58,22 @@ function menuDraw() {
   const n = staff.length, order = staff.map((_, i) => i);
   for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * i); [order[i], order[j]] = [order[j], order[i]]; } // Sattolo: one chain, nobody gets themselves
   const sh = sheet_();
-  staff.forEach((s, i) => sh.getRange(s.row, C.recipient).setValue(staff[order[i]].name));
+  sh.getRange(2, C.recipient, last_(staff) - 1, 1).setValues(fillRecipients_(staff, order));
   SpreadsheetApp.flush();
+  CacheService.getScriptCache().remove('names');
+  ROWS = null;
   ui.alert(check_(read_()));
 }
 
-function menuCheck() { SpreadsheetApp.getUi().alert(check_(read_())); }
+function menuCheck() { ROWS = null; SpreadsheetApp.getUi().alert(check_(read_())); }
+
+const last_ = (staff) => Math.max(...staff.map((s) => s.row));
+/** Column C values for rows 2..last (blank rows stay blank). */
+function fillRecipients_(staff, order) {
+  const col = Array.from({ length: last_(staff) - 1 }, () => ['']);
+  staff.forEach((s, i) => { col[s.row - 2] = [staff[order[i]].name]; });
+  return col;
+}
 
 function menuLogoutAll() {
   const sh = sheet_(), last = sh.getLastRow();
@@ -86,30 +97,37 @@ function check_(staff) {
 
 /* ---------- web app ---------- */
 
+/** Name list for the login page. Cached for 2 minutes so page loads don't hit the sheet. */
 function doGet() {
   try {
+    const cache = CacheService.getScriptCache();
+    const hit = cache.get('names');
+    if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
+    ROWS = null;
     const staff = read_();
-    return json_({ ok: true, names: staff.map((s) => s.name).sort((a, b) => a.localeCompare(b)), drawn: staff.length > 0 && staff.every((s) => s.recipient) });
+    const out = JSON.stringify({ ok: true, names: staff.map((s) => s.name).sort((a, b) => a.localeCompare(b)), drawn: staff.length > 0 && staff.every((s) => s.recipient) });
+    cache.put('names', out, 120);
+    return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
   } catch (e) { return json_({ ok: false, reason: 'error' }); }
 }
 
+/* Only the two steps that claim or change a login wait in line (one at a time).
+   Viewing your page, saving a wishlist and logging out run in parallel. */
+const LOCKED = { sendCode: sendCode_, verify: verify_ };
+const OPEN = { me: me_, saveWish: saveWish_, logout: logout_ };
+
 function doPost(e) {
-  const lock = LockService.getScriptLock();
+  ROWS = null;
+  let b;
+  try { b = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (err) { return json_({ ok: false, reason: 'bad_request' }); }
   try {
-    lock.waitLock(15000);
-    const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    switch (b.action) {
-      case 'sendCode': return json_(sendCode_(b));
-      case 'verify': return json_(verify_(b));
-      case 'me': return json_(me_(b));
-      case 'saveWish': return json_(saveWish_(b));
-      case 'logout': return json_(logout_(b));
-      default: return json_({ ok: false, reason: 'bad_request' });
-    }
+    if (OPEN[b.action]) return json_(OPEN[b.action](b));
+    if (!LOCKED[b.action]) return json_({ ok: false, reason: 'bad_request' });
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(25000)) return json_({ ok: false, reason: 'busy' });
+    try { return json_(LOCKED[b.action](b)); } finally { lock.releaseLock(); }
   } catch (err) {
     return json_({ ok: false, reason: 'error' });
-  } finally {
-    lock.releaseLock();
   }
 }
 
@@ -193,10 +211,13 @@ function sheet_() {
   return sh;
 }
 
+let ROWS = null;   // one sheet read per request
+
 function read_() {
+  if (ROWS) return ROWS;
   const sh = sheet_(), last = sh.getLastRow();
-  if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, HEAD.length).getValues().map((r, i) => ({
+  if (last < 2) return (ROWS = []);
+  return ROWS = sh.getRange(2, 1, last - 1, HEAD.length).getValues().map((r, i) => ({
     row: i + 2,
     name: String(r[0]).trim(),
     email: norm_(r[1]),

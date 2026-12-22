@@ -4,6 +4,7 @@
   const CFG = window.STAFF_SANTA || {};
   const $ = (id) => document.getElementById(id);
   const TOKEN_KEY = "staffSanta.token";
+  const ME_KEY = "staffSanta.me";
   const views = ["vLoading", "vLogin", "vCode", "vMe"];
   const show = (v) => views.forEach((x) => ($(x).hidden = x !== v));
   const msg = (id, text, kind = "err") => { const el = $(id); el.textContent = text; el.className = `msg ${text ? kind : ""}`; };
@@ -22,11 +23,21 @@
     $("factLeft").textContent = left > 0 ? left : left === 0 ? "Today!" : "Done";
   }
 
-  async function api(body) {
-    try {
-      const res = await fetch(CFG.apiUrl, { method: "POST", body: JSON.stringify(body) }); // text/plain: no CORS preflight
-      return await res.json();
-    } catch { return { ok: false, reason: "network" }; }
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // Safe to repeat: viewing, saving, logging out. Login steps are only retried when the server said "busy" (nothing happened).
+  const REPEATABLE = new Set(["me", "saveWish", "logout"]);
+  async function api(body, tries = 4) {
+    let r;
+    for (let i = 0; i < tries; i++) {
+      try {
+        const res = await fetch(CFG.apiUrl, { method: "POST", body: JSON.stringify(body) }); // text/plain: no CORS preflight
+        r = await res.json();
+      } catch { r = { ok: false, reason: "network" }; }
+      const retry = r.reason === "busy" || (REPEATABLE.has(body.action) && (r.reason === "error" || r.reason === "network"));
+      if (r.ok || !retry || i === tries - 1) return r;
+      await sleep(700 * 2 ** i + Math.random() * 500);
+    }
+    return r;
   }
   const busy = (btn, on, text) => { btn.disabled = on; if (text) btn.textContent = text; };
 
@@ -34,7 +45,12 @@
   async function start() {
     if (!CFG.apiUrl) { $("loadingMsg").textContent = "🎅 Not open yet. The organiser is still setting it up."; return; }
     const token = localStorage.getItem(TOKEN_KEY);
-    if (token && (await loadMe(token))) return;
+    if (token) {
+      const cached = JSON.parse(localStorage.getItem(ME_KEY) || "null");
+      if (cached) render(cached);                 // show instantly, refresh in the background
+      if (await loadMe(token)) return;
+      localStorage.removeItem(ME_KEY);
+    }
     try {
       const res = await fetch(`${CFG.apiUrl}?t=${Date.now()}`);
       const data = await res.json();
@@ -68,7 +84,8 @@
       taken: "That email is already linked to another name. Pick your own name, or ask the organiser.",
       bademail: "Enter a valid email.",
       domain: `Use your ${(r.domains || []).map((d) => "@" + d).join(" or ")} email.`,
-      wait: "A code was just sent. Wait a minute, then try again.",
+      wait: "A code was just sent. Check your inbox (and spam), or wait a minute and try again.",
+      busy: "Lots of people are logging in right now. Wait a few seconds and try again.",
       unknown: "That name isn't on the list. Ask the organiser.",
       network: "Couldn't reach the server. Check your internet.",
     }[r.reason] || "Something went wrong. Try again in a minute.");
@@ -91,6 +108,7 @@
     if (r.reason === "wrong") msg("codeMsg", `Wrong code. ${r.triesLeft} ${r.triesLeft === 1 ? "try" : "tries"} left.`);
     else if (r.reason === "taken") msg("codeMsg", "That email was just linked to another name. Go back and check, or ask the organiser.");
     else if (r.reason === "expired" || r.reason === "nocode") msg("codeMsg", "That code has expired. Go back and ask for a new one.");
+    else if (r.reason === "busy") msg("codeMsg", "Lots of people are logging in right now. Try again in a few seconds.");
     else msg("codeMsg", "Something went wrong. Try again.");
   });
   $("backBtn").addEventListener("click", () => { msg("loginMsg", ""); show("vLogin"); });
@@ -98,7 +116,16 @@
   /* ---------- logged in ---------- */
   async function loadMe(token) {
     const r = await api({ action: "me", token });
-    if (!r.ok) { if (r.reason === "login") localStorage.removeItem(TOKEN_KEY); return false; }
+    if (!r.ok) {
+      if (r.reason === "login") { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(ME_KEY); return false; }
+      return !$("vMe").hidden;                    // offline/busy: keep showing the saved copy
+    }
+    localStorage.setItem(ME_KEY, JSON.stringify(r));
+    render(r);
+    return true;
+  }
+
+  function render(r) {
     $("hello").textContent = `Hi, ${r.name.split(" ")[0]} 👋`;
     const first = r.recipient ? r.recipient.name.split(" ")[0] : "";
     $("recipient").textContent = r.recipient ? r.recipient.name : "Draw coming soon";
@@ -107,10 +134,9 @@
     const has = r.recipient && r.recipient.wishlist.trim();
     tw.textContent = has ? r.recipient.wishlist : r.recipient ? `${first} hasn't added a wishlist yet. Check back later.` : "You'll see it here after the draw.";
     tw.classList.toggle("empty", !has);
-    $("myWish").value = r.wishlist || "";
+    if (document.activeElement !== $("myWish")) $("myWish").value = r.wishlist || "";
     $("wishCount").textContent = $("myWish").value.length;
     show("vMe");
-    return true;
   }
 
   $("myWish").addEventListener("input", () => { $("wishCount").textContent = $("myWish").value.length; msg("wishMsg", ""); });
@@ -119,7 +145,11 @@
     busy($("saveBtn"), true, "Saving…");
     const r = await api({ action: "saveWish", token: localStorage.getItem(TOKEN_KEY), wishlist: $("myWish").value });
     busy($("saveBtn"), false, "Save wishlist");
-    if (r.ok) msg("wishMsg", "Saved ✓", "ok");
+    if (r.ok) {
+      msg("wishMsg", "Saved ✓", "ok");
+      const cached = JSON.parse(localStorage.getItem(ME_KEY) || "null");
+      if (cached) { cached.wishlist = $("myWish").value; localStorage.setItem(ME_KEY, JSON.stringify(cached)); }
+    }
     else if (r.reason === "login") { localStorage.removeItem(TOKEN_KEY); location.reload(); }
     else msg("wishMsg", "Couldn't save. Try again.");
   });
@@ -127,6 +157,7 @@
   $("logoutBtn").addEventListener("click", async () => {
     const token = localStorage.getItem(TOKEN_KEY);
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(ME_KEY);
     show("vLoading"); $("loadingMsg").textContent = "Logging out…";
     if (token) await api({ action: "logout", token });
     location.reload();
