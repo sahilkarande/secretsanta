@@ -4,5 +4,5 @@ window.STAFF_SANTA = {
   org: "CDAC Mumbai",
   eventDate: "2026-12-23",        // YYYY-MM-DD, gift exchange day
   budget: "₹500+",
-  apiUrl: ""                      // Google Apps Script web app URL (…/exec)
+  apiUrl: "https://script.google.com/macros/s/AKfycbyn_CfPrivOrqAkapR4fIjuyRWiVmF10LF2LfLfIRcx-_g9fJyebLoBxhguRIv6NxW0Bw/exec"                      // Google Apps Script web app URL (…/exec)
 };
