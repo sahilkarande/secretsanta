@@ -64,7 +64,10 @@
       return;
     }
     msg("loginMsg", {
-      mismatch: "That email doesn't match the name you picked. Use your official email, or ask the organiser.",
+      claimed: "This name is already linked to a different email. Use the email you logged in with before. Not you? Ask the organiser.",
+      taken: "That email is already linked to another name. Pick your own name, or ask the organiser.",
+      bademail: "Enter a valid email.",
+      domain: `Use your ${(r.domains || []).map((d) => "@" + d).join(" or ")} email.`,
       wait: "A code was just sent. Wait a minute, then try again.",
       unknown: "That name isn't on the list. Ask the organiser.",
       network: "Couldn't reach the server. Check your internet.",
@@ -86,6 +89,7 @@
       return;
     }
     if (r.reason === "wrong") msg("codeMsg", `Wrong code. ${r.triesLeft} ${r.triesLeft === 1 ? "try" : "tries"} left.`);
+    else if (r.reason === "taken") msg("codeMsg", "That email was just linked to another name. Go back and check, or ask the organiser.");
     else if (r.reason === "expired" || r.reason === "nocode") msg("codeMsg", "That code has expired. Go back and ask for a new one.");
     else msg("codeMsg", "Something went wrong. Try again.");
   });

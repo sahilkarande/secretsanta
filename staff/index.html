@@ -62,11 +62,11 @@ footer{color:#7f8da3;font-size:.8rem;margin-top:22px;text-align:center}
   <!-- step 1: name + email -->
   <form class="card" id="vLogin" hidden>
     <h2>Log in</h2>
-    <p class="sub">Pick your name and enter your email. We'll email you a 6-digit code.</p>
+    <p class="sub">Pick your name and enter your email. We'll email you a 6-digit code.<br><b>First time?</b> Use the email you'll keep using: it gets linked to your name.</p>
     <label for="name">Your name</label>
     <select id="name" required><option value="">Choose your name…</option></select>
     <label for="email">Your email</label>
-    <input id="email" type="email" autocomplete="email" placeholder="you@cdac.in" required>
+    <input id="email" type="email" autocomplete="email" placeholder="you@example.com" required>
     <button id="sendBtn">Email me a code</button>
     <p class="msg" id="loginMsg" role="status"></p>
   </form>
