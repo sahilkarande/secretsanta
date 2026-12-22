@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Staff Secret Santa · CDAC Mumbai</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<style>
+:root{--bg:#0f1b2d;--card:#ffffff;--ink:#1d2433;--muted:#667085;--red:#c8102e;--red2:#a50d25;--green:#0f7b4a;--line:#e4e7ec;--soft:#f6f7f9}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg) radial-gradient(circle at 50% -20%,#24456e 0,transparent 60%);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:28px 16px}
+header{text-align:center;color:#fff;margin-bottom:18px}
+header .logo{font-size:40px;line-height:1}
+header h1{margin:.3rem 0 .1rem;font-size:1.6rem;letter-spacing:.2px}
+header p{margin:0;color:#b9c4d6;font-size:.95rem}
+main{width:100%;max-width:440px}
+.card{background:var(--card);border-radius:16px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.card+.card{margin-top:14px}
+h2{margin:0 0 .3rem;font-size:1.15rem}
+.sub{margin:0 0 1rem;color:var(--muted);font-size:.93rem}
+label{display:block;font-weight:600;font-size:.9rem;margin:.9rem 0 .35rem}
+select,input,textarea{width:100%;font:inherit;padding:.7rem .8rem;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+select:focus,input:focus,textarea:focus{outline:2px solid #2563eb33;border-color:#2563eb}
+textarea{min-height:110px;resize:vertical}
+input.code{letter-spacing:.5em;text-align:center;font-size:1.4rem;font-weight:700}
+button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:10px;padding:.75rem 1rem;width:100%;margin-top:1rem;background:var(--red);color:#fff}
+button:hover{background:var(--red2)}
+button:disabled{opacity:.55;cursor:default}
+button.link{background:none;color:var(--muted);width:auto;padding:.3rem;margin:.6rem auto 0;display:block;font-weight:500;text-decoration:underline}
+.msg{margin:.8rem 0 0;font-size:.9rem;min-height:1.2em}
+.msg.err{color:var(--red)}
+.msg.ok{color:var(--green)}
+.match{text-align:center;padding:26px 22px;background:linear-gradient(160deg,#c8102e,#8f0b20);color:#fff}
+.match small{text-transform:uppercase;letter-spacing:.12em;opacity:.85;font-size:.75rem}
+.match .who{font-size:1.9rem;font-weight:800;margin:.25rem 0}
+.match p{margin:.2rem 0 0;opacity:.9;font-size:.92rem}
+.wish{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:.8rem;margin:0;font-size:.95rem}
+.wish.empty{color:var(--muted);font-style:italic}
+.facts{display:flex;gap:10px;margin-top:14px}
+.facts div{flex:1;background:rgba(255,255,255,.08);color:#fff;border-radius:12px;padding:.7rem;text-align:center;font-size:.85rem}
+.facts b{display:block;font-size:1.05rem}
+.top{display:flex;justify-content:space-between;align-items:center;color:#cdd6e4;font-size:.9rem;margin-bottom:10px}
+.top button{width:auto;margin:0;padding:.35rem .7rem;background:rgba(255,255,255,.12);font-size:.85rem}
+.count{text-align:right;color:var(--muted);font-size:.8rem;margin-top:.2rem}
+footer{color:#7f8da3;font-size:.8rem;margin-top:22px;text-align:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🎁</div>
+  <h1 id="title">Staff Secret Santa</h1>
+  <p id="org">CDAC Mumbai</p>
+</header>
+
+<main>
+  <!-- loading -->
+  <div class="card" id="vLoading"><p class="sub" id="loadingMsg" style="margin:0">Loading…</p></div>
+
+  <!-- step 1: name + email -->
+  <form class="card" id="vLogin" hidden>
+    <h2>Log in</h2>
+    <p class="sub">Pick your name and enter your email. We'll email you a 6-digit code.</p>
+    <label for="name">Your name</label>
+    <select id="name" required><option value="">Choose your name…</option></select>
+    <label for="email">Your email</label>
+    <input id="email" type="email" autocomplete="email" placeholder="you@cdac.in" required>
+    <button id="sendBtn">Email me a code</button>
+    <p class="msg" id="loginMsg" role="status"></p>
+  </form>
+
+  <!-- step 2: code -->
+  <form class="card" id="vCode" hidden>
+    <h2>Check your email</h2>
+    <p class="sub" id="codeSub">We sent a 6-digit code. It works for 10 minutes.</p>
+    <label for="code">Code</label>
+    <input id="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" required>
+    <button id="verifyBtn">Log in</button>
+    <p class="msg" id="codeMsg" role="status"></p>
+    <button type="button" class="link" id="backBtn">Use a different name or email</button>
+  </form>
+
+  <!-- logged in -->
+  <section id="vMe" hidden>
+    <div class="top"><span id="hello"></span><button type="button" id="logoutBtn">Log out</button></div>
+    <div class="card match">
+      <small>You are Secret Santa for</small>
+      <div class="who" id="recipient">…</div>
+      <p>Keep it secret! 🤫</p>
+    </div>
+    <div class="card">
+      <h2 id="theirWishTitle">Their wishlist</h2>
+      <p class="wish" id="theirWish"></p>
+    </div>
+    <form class="card" id="wishForm">
+      <h2>Your wishlist</h2>
+      <p class="sub">Your Secret Santa sees this. A few ideas helps them a lot.</p>
+      <textarea id="myWish" maxlength="600" placeholder="e.g. a desk plant, dark chocolate, a good notebook…"></textarea>
+      <div class="count"><span id="wishCount">0</span>/600</div>
+      <button id="saveBtn">Save wishlist</button>
+      <p class="msg" id="wishMsg" role="status"></p>
+    </form>
+  </section>
+
+  <div class="facts" id="facts">
+    <div><b id="factDate">—</b>Gift day</div>
+    <div><b id="factBudget">—</b>Budget</div>
+    <div><b id="factLeft">—</b>Days left</div>
+  </div>
+</main>
+
+<footer>Only you can see your match. Questions? Ask the organiser.</footer>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
